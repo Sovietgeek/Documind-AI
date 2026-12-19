@@ -84,7 +84,8 @@ async function evaluate(page, context) {
       mode:answer.mode, outcome:answer.outcome, conflicts:answer.differences.length,
       claims:answer.claims.map(c => ({text:c.text, location:answer.hits[c.citation-1].source.location}))};
     results.push(result);
-    writeFileSync('target/m5-evaluation.json', JSON.stringify(results,null,2));
+    const file = process.argv.includes('--benchmark') ? 'target/atlas-evaluation.json' : 'target/m5-evaluation.json';
+    writeFileSync(file, JSON.stringify(results,null,2));
     console.log(results.length, group, result.outcome, result.elapsedMs);
   }
   const history = await (await page.request.get(url)).json();
@@ -148,7 +149,7 @@ async function main() {
     page.on('pageerror', e => console.error(e.message));
     page.on('response', r => { if (r.status() >= 400) console.error(r.status(),new URL(r.url()).pathname); });
     const context = await prepare(page);
-    if (process.argv.includes('--evaluate')) await evaluate(page,context);
+    if (process.argv.includes('--evaluate') || process.argv.includes('--benchmark')) await evaluate(page,context);
     if (process.argv.includes('--cleanup')) {
       await measureOperations(page);
       await verifyRemoval(page,context);

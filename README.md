@@ -133,3 +133,7 @@ Use **Overview** to create or switch projects. Open **API review** to import a s
 - **Files** loads the selected source on demand. A changed-file link opens its imported text here.
 
 Use Left, Right, Home and End on the view buttons. On narrow screens open **Menu** to change workspaces and press Escape to close it. **Ask project** combines project evidence with selected PDFs. **PDF workspace** opens a single document.
+
+## AI evaluation
+
+Open **AI evaluation** in the accounts sidebar or [explore the public results](https://documind-knowledge-desk.evergreenheron256.chatgpt.site/evaluation.html). Compare three saved Atlas runs, inspect missed reference answers and review warnings outside the conflict group. [Scoring rules and reproduction steps](docs/blueprint/M8-evaluation.md) explain the sample sizes and limitations.

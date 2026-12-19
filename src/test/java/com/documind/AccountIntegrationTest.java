@@ -30,6 +30,19 @@ class AccountIntegrationTest {
 	@Autowired ConversationRepository conversations;
 
 	@Test
+	void benchmarkRequiresLoginAndReturnsOnlyBundledCases() throws Exception {
+		String path = "/api/v1/evaluations";
+		mvc.perform(get(path)).andExpect(status().is3xxRedirection());
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		var payload = mvc.perform(get(path).session(owner)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		java.util.List<String> versions = JsonPath.read(payload, "$[*].version");
+		org.assertj.core.api.Assertions.assertThat(versions).containsExactly("M4", "M5", "M8.3");
+		java.util.List<Boolean> matches = JsonPath.read(payload, "$[2].cases[*].exactAnswer");
+		org.assertj.core.api.Assertions.assertThat(matches).hasSize(40).filteredOn(Boolean::booleanValue).hasSize(7);
+	}
+
+	@Test
 	void requiresLoginAndCsrf() throws Exception {
 		mvc.perform(get("/api/v1/documents")).andExpect(status().is3xxRedirection());
 		mvc.perform(post("/api/v1/register")).andExpect(status().isForbidden());

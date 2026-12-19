@@ -19,6 +19,7 @@ const workspaceNav = (() => {
     }
     menu(false);
     document.body.dataset.view = area;
+    if (area === 'evaluation') evaluationDesk.open();
     for (const button of areas) {
       const active = button.dataset.area === area;
       if (active) button.setAttribute('aria-current', 'page');

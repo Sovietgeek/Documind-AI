@@ -7,8 +7,10 @@
 <link rel="stylesheet" href="/workspace.css">
 <link rel="stylesheet" href="/dashboard.css">
 <link rel="stylesheet" href="/review-workspace.css">
+<link rel="stylesheet" href="/evaluation.css">
 <script defer src="/workspace.js"></script>
 <script defer src="/navigation.js"></script>
+<script defer src="/evaluation.js"></script>
 <script defer src="/operations.js"></script>
 <script defer src="/pull-review.js"></script>
 <script defer src="/drift.js"></script>
@@ -22,6 +24,7 @@
     <button data-area="home"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</button>
     <button data-area="sources"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 8v8m12 0V9q0-4-4-4h-2m3-3-3 3 3 3"/></svg>API review</button>
     <button data-area="knowledge"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Ask project</button>
+    <button data-area="evaluation"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/></svg>AI evaluation</button>
     <button data-area="documents"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></svg>PDF workspace</button>
   </nav>
   <button id="upload">＋ &nbsp; Upload PDF</button><input type="file" id="file" accept=".pdf" hidden>
@@ -139,6 +142,50 @@
     <label for="answerHistory">Recent questions</label>
     <select id="answerHistory"></select>
   </details>
+  <section id="evaluation" aria-labelledby="evalHeading">
+    <div class="evalHeader">
+      <div><small>Atlas · Synthetic benchmark</small><h1 id="evalHeading">AI evaluation</h1></div>
+      <label>Saved run<select id="evalRun"></select></label>
+    </div>
+    <p id="evalContext" role="status">Loading saved results…</p>
+    <div id="evalScores" class="evalGrid"></div>
+    <p id="evalWarningNote"></p>
+    <div class="evalCharts">
+      <div class="evalCard">
+        <h2>Retrieval · Recall@5</h2>
+        <label>Labelled prompts<select id="evalGroup"><option value="conflicting">Conflicting</option><option value="answerable">Answerable</option></select></label>
+        <div id="evalBars"></div>
+        <p id="evalRecallNote"></p>
+      </div>
+      <div class="evalCard">
+        <h2>Run comparison</h2>
+        <div id="evalTrend"></div>
+        <p>End-to-end latency after warm-up. Each run uses the same 40 prompts and corpus.</p>
+      </div>
+    </div>
+    <div class="evalCard">
+      <div class="evalHeader">
+        <h2>Question review</h2>
+        <label>Show<select id="evalFilter">
+          <option value="misses">Missed references</option>
+          <option value="warnings">Warnings outside conflict group</option>
+          <option value="all">All questions</option>
+          <option value="answerable">Answerable</option>
+          <option value="conflicting">Conflicting</option>
+          <option value="ambiguous">Ambiguous</option>
+          <option value="absent">Absent</option>
+          <option value="cited">With citations</option>
+        </select></label>
+      </div>
+      <div id="evalQuestions"></div>
+    </div>
+    <details class="evalCard"><summary>Scoring and limitations</summary>
+      <p>Each run uses Atlas v1 and two bundled PDFs. A reference match requires a single answered excerpt identical to the labelled sentence. Paraphrases can fail this strict check.</p>
+      <p>Only answerable and conflicting prompts have labelled locations. Recall averages the fraction of required locations found in the first five results per prompt. RRF combines lexical and vector ranks.</p>
+      <p>Unsupported responses count non-refusals on questions whose answers are absent. This checks one failure mode, not an overall hallucination rate. The runner checks each cited excerpt occurs in its source. A matching quote can still be irrelevant.</p>
+      <p>Latency uses nearest-rank percentiles. These repeated local runs cannot establish production accuracy or isolate the effect of model changes.</p>
+    </details>
+  </section>
   <section id="documents">
     <div class="document-head"><small id="meta">PDF WORKSPACE</small><small id="state"></small>
       <button id="removeDocument" class="danger" hidden>Delete PDF</button></div>

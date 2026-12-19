@@ -1,0 +1,12 @@
+{
+  "Where is the extracted page text stored?": "Text is extracted page by page and stored in MySQL.",
+  "How are uploads validated?": "Uploads are validated by extension, content type, size, and PDF header.",
+  "How many pages of selectable text does the sample contain?": "It contains three pages of selectable digital text.",
+  "How are page numbers preserved?": "Page numbers are preserved as 1-based values.",
+  "What does an embedding map text to?": "An embedding maps text to a numeric vector.",
+  "Which metadata is stored beside each vector?": "Phase 3 stores provider, model, dimensions, and vector hashes beside every vector.",
+  "Which endpoint inspects token counts?": "Open GET /api/v1/documents/{id}/chunks to inspect chunk text, page numbers, and token counts.",
+  "What is the default local provider like?": "The default local provider is deterministic and offline.",
+  "How is each page chunked?": "Each page is chunked independently so every chunk keeps its source page number.",
+  "Which model is recommended for production?": "Production should use OpenAI text-embedding-3-small."
+}

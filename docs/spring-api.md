@@ -1,5 +1,13 @@
 # Spring API reference
 
+## EvaluationController
+
+### com.documind.evaluation.EvaluationController.reports()
+
+`GET /api/v1/evaluations`
+
+Returns the three bundled synthetic Atlas runs in the accounts edition. No project or user data is queried.
+
 [Projects](projects-api.md) has a separate guide. This inventory covers controller mappings across profiles. Availability depends on the active profile and permissions.
 
 ## ConversationController
