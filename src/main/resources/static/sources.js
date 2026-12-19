@@ -20,6 +20,7 @@ const sourceExplorer = (() => {
       FAILED: 'Import failed · ' + job.errorCode + '. Check the files and submit again.',
     })[job.state];
     $('importSources').hidden = ['RUNNING', 'QUEUED'].includes(job.state);
+    $('importGitHub').hidden = $('importSources').hidden;
   }
 
   function watch(job, current) {
@@ -68,6 +69,7 @@ const sourceExplorer = (() => {
     detail = null;
     revision.replaceChildren();
     $('importSources').reset();
+    $('importGitHub').reset();
     cache.clear();
     if (!projectId) return;
     projectUrl = '/projects/' + projectId;
@@ -157,13 +159,24 @@ const sourceExplorer = (() => {
     const formData = new FormData();
     formData.append('release', $('release').value.trim());
     for (const file of $('snapshot').files) formData.append('files', file);
+    submitImport('/imports/jobs', formData, 'Reading snapshot…');
+  };
+  $('importGitHub').onsubmit = event => {
+    event.preventDefault();
+    const body = new URLSearchParams({ repository: $('repository').value.trim() });
+    submitImport('/imports/jobs/github', body, 'Downloading public repository…');
+  };
+
+  function submitImport(path, body, message) {
+    const current = sequence;
     run(async () => {
-      const job = await api(projectUrl + '/imports/jobs', { method: 'POST', body: formData });
+      const job = await api(projectUrl + path, { method: 'POST', body });
+      if (current !== sequence) return;
       $('revisionView').hidden = true;
       watch(job, sequence);
       await operations.stats();
-    }, 'Reading snapshot…');
-  };
+    }, message);
+  }
   files.onchange = () => run(showFile);
   revision.onchange = () => run(async () => {
     await loadRevision();

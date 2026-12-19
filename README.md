@@ -85,3 +85,13 @@ The test scans Java files under `src/main/java` and compares Spring mappings wit
 To document a handler, add a heading with its fully qualified class and method signature in a `*-api.md` file under `docs`. Put one HTTP method and path on a separate line below it. Follow the existing parameter type spelling. The signature keeps same-named controllers in different packages distinct.
 
 The check reports missing, stale and duplicate entries together. For a mismatch it shows both locations and routes. Confirm gateway aliases before editing. This is a static comparison across profiles. It covers literal routes on directly annotated Spring controllers. Custom annotations, runtime routing, access rules, request bodies and response schemas are outside its scope.
+
+## Import a public GitHub repository
+
+In the local accounts app, open a project and expand **Source explorer**. Paste `https://github.com/Sovietgeek/Documind-AI` into **Public GitHub repository** and select **Import from GitHub**. The default branch is fetched once per submission. Choose a guide entry and handler to review, then use **Save pair & check**. Import again after a change to recheck saved pairs.
+
+The authenticated endpoint validates ownership before downloading a ZIP from a fixed GitHub host. Redirects are disabled. It reads only Java and Markdown files in memory, strips the archive root and queues the existing snapshot parser. Imported code is never built or run. The release label includes a short commit ID when available and falls back to HEAD. Identical selected content reuses the earlier revision.
+
+Limits are 10 MiB compressed, 5,000 archive entries, 500 selected files, 1 MiB per selected file and 10 MiB total selected content. Larger repositories can use a curated local upload. Private repositories, branch selectors and webhook sync are outside this version. The browser-only demo has no repository importer.
+
+For an optional real network check with the test databases running, use `./mvnw -Dgithub.live=true -Dtest=AccountIntegrationTest#importsPublicDefaultBranchIntoPrivateProject test`. Normal CI uses local ZIP fixtures.

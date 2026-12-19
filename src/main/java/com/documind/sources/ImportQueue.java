@@ -25,13 +25,15 @@ public class ImportQueue {
     private final ProjectService projects;
     private final SourceService sources;
     private final SnapshotReader reader;
+    private final GitHubSnapshot github;
     private final JdbcClient db;
     private final JobLeaseStore leases;
     private final ObjectMapper json;
     private final TransactionTemplate transaction;
 
     ImportQueue(ProjectService projects, SourceService sources, SnapshotReader reader, JdbcClient db,
-                JobLeaseStore leases, ObjectMapper json, PlatformTransactionManager manager) {
+                JobLeaseStore leases, ObjectMapper json, PlatformTransactionManager manager, GitHubSnapshot github) {
+        this.github = github;
         this.projects = projects;
         this.sources = sources;
         this.reader = reader;
@@ -47,7 +49,17 @@ public class ImportQueue {
         if (release.isBlank() || release.length() > 80 || release.codePoints().anyMatch(Character::isISOControl)) {
             throw SnapshotReader.invalid("Enter a release label of 1 to 80 characters.");
         }
-        String payload = json.writeValueAsString(new Payload(release.strip(), reader.capture(files)));
+        return submit(project, new Payload(release.strip(), reader.capture(files)));
+    }
+
+    Status enqueueGitHub(long project, String repository) {
+        projects.get(project);
+        var snapshot = github.fetch(repository);
+        return submit(project, new Payload(snapshot.release(), snapshot.files()));
+    }
+
+    private Status submit(long project, Payload input) {
+        String payload = json.writeValueAsString(input);
         return transaction.execute(tx -> {
             lock(project);
             int pending = db.sql("""

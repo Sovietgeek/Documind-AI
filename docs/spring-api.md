@@ -132,6 +132,10 @@
 
 `POST /api/v1/projects/{project}/imports/jobs`
 
+### com.documind.sources.ImportController.github(long, String)
+
+`POST /api/v1/projects/{project}/imports/jobs/github`
+
 ### com.documind.sources.ImportController.latest(long)
 
 `GET /api/v1/projects/{project}/imports/jobs`

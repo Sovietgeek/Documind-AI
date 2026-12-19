@@ -59,6 +59,12 @@
       <button>Import snapshot</button>
     </form>
     <p>Choose Java and Markdown files together or a ZIP containing only those files. 1 MiB per file, 10 MiB upload. Each revision is a complete snapshot.</p>
+    <form id="importGitHub">
+      <label>Public GitHub repository<input id="repository" type="url" required maxlength="170"
+        placeholder="https://github.com/owner/repo" aria-describedby="githubHelp"></label>
+      <button>Import from GitHub</button>
+    </form>
+    <p id="githubHelp">Imports Java and Markdown from the default branch as a complete revision. Public repositories only. No token needed. Maximum 10 MiB ZIP and 500 source files.</p>
     <div id="revisionView" hidden>
       <label for="revision">Revision history</label>
       <select id="revision"></select>

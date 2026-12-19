@@ -24,6 +24,12 @@ class ImportController {
         return queue.enqueue(project, release, files);
     }
 
+    @PostMapping("/github")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    ImportQueue.Status github(@PathVariable long project, @RequestParam String repository) {
+        return queue.enqueueGitHub(project, repository);
+    }
+
     @GetMapping
     ImportQueue.Status latest(@PathVariable long project) {
         return queue.latest(project);

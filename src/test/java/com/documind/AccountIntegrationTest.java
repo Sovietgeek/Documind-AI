@@ -229,6 +229,29 @@ class AccountIntegrationTest {
 	@Autowired com.documind.sources.ImportQueue queue;
 
 	@Test
+	void githubChecksOwnershipBeforeValidatingTheUrl() throws Exception {
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		var other = registerAndLogin(UUID.randomUUID() + "@example.org");
+		String path = "/api/v1/projects/" + createProject(owner) + "/imports/jobs/github";
+		mvc.perform(post(path).param("repository", "invalid").session(other).header("X-CSRF-TOKEN", token(other)))
+				.andExpect(status().isNotFound());
+		mvc.perform(post(path).param("repository", "invalid").session(owner).header("X-CSRF-TOKEN", token(owner)))
+				.andExpect(status().isUnprocessableEntity());
+	}
+
+	@Test
+	@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "github.live", matches = "true")
+	void importsPublicDefaultBranchIntoPrivateProject() throws Exception {
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		String path = "/api/v1/projects/" + createProject(owner) + "/imports/jobs";
+		mvc.perform(post(path + "/github").param("repository", "https://github.com/Sovietgeek/Documind-AI")
+				.session(owner).header("X-CSRF-TOKEN", token(owner))).andExpect(status().isAccepted());
+		queue.tick();
+		mvc.perform(get(path).session(owner)).andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.state").value("DONE"));
+	}
+
+	@Test
 	void backgroundImportPublishesOnceAndClearsRawPayload() throws Exception {
 		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
 		var other = registerAndLogin(UUID.randomUUID() + "@example.org");
