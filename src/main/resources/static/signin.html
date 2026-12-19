@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DocuMind · Account</title>
+    <link rel="stylesheet" href="/workspace.css" />
+    <script defer src="/signin.js"></script>
+  </head>
+  <body class="account">
+    <section>
+      <small>DOCUMIND / PRIVATE LIBRARY</small>
+      <h1>Sign in</h1>
+      <form action="/login" method="post">
+        <input name="_csrf" type="hidden" />
+        <label
+          >Email<input
+            type="email"
+            name="username"
+            autocomplete="username"
+            maxlength="255"
+            required
+        /></label>
+        <label
+          >Password<input
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            minlength="12"
+            maxlength="72"
+        /></label>
+        <p>Use at least 12 characters and at most 72 bytes.</p>
+        <button id="submit" disabled>Sign in</button>
+        <button id="switch" type="button">Create a new account</button>
+        <p role="alert"></p>
+      </form>
+      <a class="demo-link" href="https://documind-knowledge-desk.evergreenheron256.chatgpt.site/"
+        target="_blank" rel="noopener noreferrer">Try demo without an account</a>
+      <p>Explore sample documents with browser search. Sign in here for private AI chat.</p>
+    </section>
+  </body>
+</html>

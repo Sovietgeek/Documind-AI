@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocuMind · Engineering workspace</title>
+<link rel="stylesheet" href="/workspace.css">
+<link rel="stylesheet" href="/dashboard.css">
+<script defer src="/workspace.js"></script>
+<script defer src="/operations.js"></script>
+<script defer src="/drift.js"></script>
+<script defer src="/knowledge.js"></script>
+<script defer src="/sources.js"></script>
+</head>
+<body>
+<aside>
+  <header><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c8f487"/><path d="M8 9h8l4 4h8v14h-8l-4-4H8z" fill="#153a31"/><path d="M16 9v14m4-10v14" stroke="#c8f487" stroke-width="1.5"/></svg>DocuMind</header>
+  <button id="upload">＋ &nbsp; Upload PDF</button><input type="file" id="file" accept=".pdf" hidden>
+  <label for="filter">Library <span id="count"></span></label>
+  <input id="filter" placeholder="Find a document">
+  <nav id="library" aria-label="Documents"></nav>
+  <footer id="mode">Connecting…</footer>
+</aside>
+<main>
+  <div class="bar"><span>DocuMind &nbsp; / &nbsp; Workspace</span><button id="refreshStats" hidden>Refresh activity</button></div>
+  <div id="overview" hidden>
+    <small>PRIVATE WORKSPACE</small>
+    <h1>Engineering desk</h1>
+    <p>Check your API guides, trace source lines and ask questions across your library.</p>
+    <div class="stats">
+      <div><span>Projects</span><strong id="projectTotal">—</strong></div>
+      <div><span>Library PDFs</span><strong id="pdfTotal">—</strong></div>
+      <div><span>Saved Q&amp;A</span><strong id="questionTotal">—</strong></div>
+      <div><span>Active jobs</span><strong id="jobTotal">—</strong></div>
+    </div>
+    <p id="jobHealth" role="status" hidden></p>
+  </div>
+  <p id="notice" role="status"></p>
+  <details id="projects" hidden>
+    <summary>Projects · <span id="activeProject">Choose a project</span></summary>
+    <div class="project-controls">
+      <select id="projectPicker" aria-label="Active project"></select>
+      <button id="renameProject" type="button">Rename</button>
+      <button id="newProject" type="button">New project</button>
+      <button id="removeProject" class="danger" type="button" hidden>Delete project</button>
+    </div>
+    <form id="projectForm" hidden>
+      <input id="projectName" aria-label="Project name" placeholder="Project name" maxlength="100" required>
+      <button>Save</button><button type="button" id="cancelProject">Cancel</button>
+    </form>
+    <p>Projects are private. PDFs below stay in your personal library.</p>
+  </details>
+  <details id="sources" hidden>
+    <summary>Source explorer <span id="sourceCount"></span></summary>
+    <p id="jobStatus" role="status"></p>
+    <form id="importSources">
+      <label>Release<input id="release" required maxlength="80" placeholder="e.g. v1.0"></label>
+      <label>Snapshot<input id="snapshot" type="file" multiple required accept=".java,.md,.zip"></label>
+      <button>Import snapshot</button>
+    </form>
+    <p>Choose Java and Markdown files together or a ZIP containing only those files. 1 MiB per file, 10 MiB upload. Each revision is a complete snapshot.</p>
+    <div id="revisionView" hidden>
+      <label for="revision">Revision history</label>
+      <select id="revision"></select>
+      <div id="sourceReport" role="status"></div>
+      <label for="filePicker">Inspect a file</label>
+      <select id="filePicker"></select>
+      <pre id="fileBody" tabindex="0"></pre>
+      <h3>Pair a guide entry with a handler</h3>
+      <p>Choose one on each side to preview their original lines. Save a pair to check it on each new snapshot.</p>
+      <div class="evidenceGrid">
+        <div><label for="guideChoice">Guide</label><select id="guideChoice"></select><pre id="guideBody"></pre></div>
+        <div><label for="codeChoice">Spring MVC</label><select id="codeChoice"></select><pre id="codeBody"></pre></div>
+      </div>
+      <button id="bindRoutes" type="button">Save pair &amp; check</button>
+      <div id="driftDesk">
+        <h3>Documentation review</h3>
+        <p id="reviewNotice" role="status"></p>
+        <label for="reviewFilter">Show findings</label>
+        <select id="reviewFilter">
+          <option value="">All paired operations</option>
+          <option value="NEEDS_REVIEW">Needs review</option>
+          <option value="CONFIRMED">Confirmed</option>
+          <option value="DISMISSED">Dismissed</option>
+          <option value="UNKNOWN">Unknown</option>
+          <option value="FIXED">Fixed</option>
+          <option value="MATCHED">Matched</option>
+        </select>
+        <div id="findings"></div>
+        <details id="coverage"><summary id="coverageCount"></summary><div id="gaps"></div></details>
+        <details><summary>Check and decision history</summary><ol id="reviewHistory"></ol></details>
+      </div>
+    </div>
+  </details>
+  <details id="knowledge" hidden>
+    <summary>Ask this project</summary>
+    <p>Choose a snapshot and up to six personal PDFs. Answers and excerpts are saved to this private project.</p>
+    <label for="askRevision">Source snapshot</label>
+    <select id="askRevision"></select>
+    <fieldset id="askDocs"><legend>Indexed PDFs</legend><div id="pdfOptions"></div></fieldset>
+    <form id="askProject">
+      <input id="projectQuery" required maxlength="600" aria-label="Project question" placeholder="Which endpoint registers a user?">
+      <button>Ask project</button>
+    </form>
+    <p id="askNotice" role="status"></p>
+    <div id="projectAnswer"></div>
+    <label for="answerHistory">Recent questions</label>
+    <select id="answerHistory"></select>
+  </details>
+  <section>
+    <div class="document-head"><small id="meta">PDF WORKSPACE</small><small id="state"></small>
+      <button id="removeDocument" class="danger" hidden>Delete PDF</button></div>
+    <h1 id="title">Explore a document</h1>
+    <div id="tools" hidden>
+      <div class="tabs"><button id="read">Read</button><button id="search">Vector search</button><button id="chat">Ask AI</button></div>
+      <select id="threads" aria-label="Conversation" hidden></select>
+      <form hidden><input id="query" aria-label="Query" maxlength="2000" required><button id="submit">Search</button></form>
+      <p id="hint"></p>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+<dialog id="deleteDialog" aria-labelledby="deleteHeading">
+  <h2 id="deleteHeading">Delete item?</h2>
+  <p id="deleteText"></p>
+  <form method="dialog">
+    <button value="cancel" autofocus>Cancel</button>
+    <button class="danger" id="deleteForever" value="delete">Delete permanently</button>
+  </form>
+</dialog>
+</body></html>

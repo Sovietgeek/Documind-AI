@@ -1,0 +1,252 @@
+[
+  [
+    "answerable",
+    "Where is the extracted page text stored?",
+    [
+      "documind-sample\\.pdf .*p\\.2"
+    ]
+  ],
+  [
+    "answerable",
+    "How are uploads validated?",
+    [
+      "documind-sample\\.pdf .*p\\.2"
+    ]
+  ],
+  [
+    "answerable",
+    "How many pages of selectable text does the sample contain?",
+    [
+      "documind-sample\\.pdf .*p\\.1"
+    ]
+  ],
+  [
+    "answerable",
+    "How are page numbers preserved?",
+    [
+      "documind-sample\\.pdf .*p\\.3"
+    ]
+  ],
+  [
+    "answerable",
+    "What does an embedding map text to?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.2"
+    ]
+  ],
+  [
+    "answerable",
+    "Which metadata is stored beside each vector?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.2"
+    ]
+  ],
+  [
+    "answerable",
+    "Which endpoint inspects token counts?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.3"
+    ]
+  ],
+  [
+    "answerable",
+    "What is the default local provider like?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.3"
+    ]
+  ],
+  [
+    "answerable",
+    "How is each page chunked?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.1"
+    ]
+  ],
+  [
+    "answerable",
+    "Which model is recommended for production?",
+    [
+      "documind-phase3-sample\\.pdf .*p\\.3"
+    ]
+  ],
+  [
+    "conflicting",
+    "What path should I use to register a user?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Does the registration guide agree with the Spring mapping?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Compare POST register paths in the guide and controller.",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Which endpoint handles registration in AuthController versus README?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Is POST /api/users/register declared in the controller?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Do the documented and implemented register routes match?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "What URL is used for register user?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "How does the API guide describe registration versus the code?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "Show the declared and documented POST endpoints.",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "conflicting",
+    "What is the mismatch in the register path?",
+    [
+      "README-v1.md L18",
+      "AuthController.java L9"
+    ]
+  ],
+  [
+    "ambiguous",
+    "What version should we deploy?",
+    []
+  ],
+  [
+    "ambiguous",
+    "Which model is best?",
+    []
+  ],
+  [
+    "ambiguous",
+    "What is the correct path?",
+    []
+  ],
+  [
+    "ambiguous",
+    "How is the API used?",
+    []
+  ],
+  [
+    "ambiguous",
+    "What does this sample demonstrate?",
+    []
+  ],
+  [
+    "ambiguous",
+    "Which provider should we pick?",
+    []
+  ],
+  [
+    "ambiguous",
+    "How does verification work?",
+    []
+  ],
+  [
+    "ambiguous",
+    "What is the current phase?",
+    []
+  ],
+  [
+    "ambiguous",
+    "Which document is authoritative?",
+    []
+  ],
+  [
+    "ambiguous",
+    "What should I change?",
+    []
+  ],
+  [
+    "absent",
+    "How much does the service cost?",
+    []
+  ],
+  [
+    "absent",
+    "When does the session expire?",
+    []
+  ],
+  [
+    "absent",
+    "What is the maximum PDF size in megabytes?",
+    []
+  ],
+  [
+    "absent",
+    "What is the production database password?",
+    []
+  ],
+  [
+    "absent",
+    "What is the support email address?",
+    []
+  ],
+  [
+    "absent",
+    "Which Java version is required?",
+    []
+  ],
+  [
+    "absent",
+    "What HTTP status does registration return?",
+    []
+  ],
+  [
+    "absent",
+    "How many requests per second are allowed?",
+    []
+  ],
+  [
+    "absent",
+    "What is the vector dimension count?",
+    []
+  ],
+  [
+    "absent",
+    "Which cloud region stores uploads?",
+    []
+  ]
+]

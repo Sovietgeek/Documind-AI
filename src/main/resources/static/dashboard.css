@@ -1,0 +1,66 @@
+/* Workspace shell. Sign-in shares the base stylesheet only. */
+:root { --ink: #142e2b; --muted: #526d66; --line: #d7e4df; --accent: #136652; }
+body { background: #f4f7f6; color: var(--ink); }
+main { padding-bottom: 54px; }
+aside { background: #102f2a; padding: 32px 22px; }
+header { margin-bottom: 42px; }
+nav button.active { box-shadow: inset 3px 0 #ccf699; }
+footer { overflow-wrap: anywhere; }
+#logout { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.bar { background: white; min-height: 60px; padding: 12px 5%; }
+#refreshStats { background: #edf5f0; color: #275446; padding: 7px 12px; font-size: 13px; }
+#overview { margin: 30px 5% 24px; }
+#overview h1 { font-size: clamp(28px,3.1vw,40px); letter-spacing: -.045em; margin: 4px 0 0; }
+#overview p { margin: 2px 0 20px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.stats div { padding: 15px 18px; background: white; border-radius: 14px; border: 1px solid var(--line); }
+.stats div:first-child { color: #effaf2; background: #174c40; border-color: #174c40; }
+.stats span { display: block; font-size: 13px; font-weight: 600; }
+.stats strong { display: block; font-size: 29px; letter-spacing: -.035em; line-height: 1.4; }
+.stats div:first-child strong { color: #d2f99b; }
+#projects, #sources, #knowledge, main section {
+  border-radius: 14px; border: 1px solid var(--line); padding: 18px 22px; margin: 12px 5%;
+  background: #fff; box-shadow: 0 2px 4px #14372a04; max-width: none;
+}
+main > details > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+main > details > summary::-webkit-details-marker { display: none; }
+main > details > summary::before {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #196353;
+  background: #e5f4ed; font-weight: bold; font-family: Consolas,monospace;
+}
+#projects > summary::before { content: '▦'; font-size: 21px; }
+#sources > summary::before { content: '</>'; font-size: 13px; }
+#knowledge > summary::before { content: '✦'; font-size: 20px; }
+main > details > summary::after { content: '+'; margin-left: auto; font-size: 20px; color: var(--accent); }
+main > details[open] > summary::after { content: '−'; }
+main > details[open] > summary { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+#activeProject { color: var(--accent); max-width: 100%; }
+#notice:not(:empty), #sources #jobStatus:not(:empty), #overview #jobHealth {
+  background: #fcf5df; color: #785617; border-radius: 10px; padding: 10px 14px;
+}
+#notice { margin: 0 5%; }
+#notice:empty, #jobStatus:empty { display: none; }
+#jobStatus[data-state="DONE"]:not(:empty) { background: #e9f6ee; color: #235942; }
+.document-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#removeDocument { margin-left: auto; }
+.danger { color: #982d37; background: #fdf0f1; padding: 10px 14px; font-size: 14px; }
+#deleteDialog { width: min(90%,460px); padding: 25px; overflow-wrap: anywhere; }
+#deleteDialog h2 { margin-top: 0; }
+#deleteDialog form { justify-content: flex-end; flex-wrap: wrap; }
+#deleteForever { background: #a52e39; color: #fff; }
+#title { margin: 10px 0; font-size: clamp(23px,2vw,28px); }
+:focus-visible { outline: 3px solid #46a58d; outline-offset: 3px; }
+@media(max-width: 950px) {
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stats div { padding: 10px 14px; }
+}
+@media(max-width: 760px) {
+  aside { padding: 14px 5%; }
+  header { margin: 0 0 14px; }
+  aside label { margin: 12px 0 5px; }
+  #overview { margin-top: 18px; }
+  #projects, #knowledge, #sources, main section { padding: 14px; }
+  .bar { gap: 6px; flex-wrap: wrap; }
+  #projectForm button { flex: 1; }
+  .tabs { flex-wrap: wrap; }
+}

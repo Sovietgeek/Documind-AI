@@ -1,0 +1,66 @@
+[
+  {
+    "question": "How long are delivery receipts retained?",
+    "expected": "21 days",
+    "outcome": "ANSWERED",
+    "spans": [
+      "Delivery receipts are retained for 21 days."
+    ],
+    "correct": true
+  },
+  {
+    "question": "How often is the status dashboard refreshed?",
+    "expected": "15 minutes",
+    "outcome": "ANSWERED",
+    "spans": [
+      "The status dashboard is refreshed every 15 minutes."
+    ],
+    "correct": true
+  },
+  {
+    "question": "When is customer support available?",
+    "expected": "weekdays",
+    "outcome": "ANSWERED",
+    "spans": [
+      "Customer support is available on weekdays."
+    ],
+    "correct": true
+  },
+  {
+    "question": "How can a parcel be collected?",
+    "expected": "pickup code",
+    "outcome": "ANSWERED",
+    "spans": [
+      "A parcel can be collected using its pickup code."
+    ],
+    "correct": true
+  },
+  {
+    "question": "What is the pickup code length?",
+    "expected": null,
+    "outcome": "INSUFFICIENT_EVIDENCE",
+    "spans": [],
+    "correct": true
+  },
+  {
+    "question": "Which city hosts the dispatch worker?",
+    "expected": null,
+    "outcome": "INSUFFICIENT_EVIDENCE",
+    "spans": [],
+    "correct": true
+  },
+  {
+    "question": "What is the support phone number?",
+    "expected": null,
+    "outcome": "INSUFFICIENT_EVIDENCE",
+    "spans": [],
+    "correct": true
+  },
+  {
+    "question": "How much does delivery cost?",
+    "expected": null,
+    "outcome": "INSUFFICIENT_EVIDENCE",
+    "spans": [],
+    "correct": true
+  }
+]

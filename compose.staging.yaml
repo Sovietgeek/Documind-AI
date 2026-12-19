@@ -1,0 +1,28 @@
+# Merge with compose.demo.yaml under a distinct project name behind a private TLS proxy.
+services:
+  app:
+    read_only: true
+    init: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 384
+    environment:
+      SPRING_PROFILES_ACTIVE: ollama
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
+      SERVER_SERVLET_SESSION_TIMEOUT: 30m
+      SERVER_ERROR_INCLUDE_MESSAGE: never
+      SERVER_ERROR_INCLUDE_STACKTRACE: never
+      SPRING_TASK_SCHEDULING_POOL_SIZE: "2"
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

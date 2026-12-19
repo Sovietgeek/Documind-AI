@@ -1,0 +1,58 @@
+name: documind-demo
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: documind
+      MYSQL_USER: documind
+      MYSQL_PASSWORD: ${DEMO_DB_PASSWORD:?Set DEMO_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -udocumind documind -e "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  qdrant:
+    image: qdrant/qdrant:v1.18.3
+    restart: unless-stopped
+    volumes:
+      - vectors:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DB_URL: jdbc:mysql://mysql:3306/documind?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_PASSWORD: ${DEMO_DB_PASSWORD:?Set DEMO_DB_PASSWORD}
+      QDRANT_HOST: qdrant
+      DOCUMIND_STORAGE_DIR: /app/uploads
+      SPRING_PROFILES_ACTIVE: ${DEMO_PROFILE:-demo}
+      OPENAI_API_KEY: ${DEMO_OPENAI_API_KEY:-}
+      DOCUMIND_CHAT_MODEL: ${DEMO_CHAT_MODEL:-gpt-6-luna}
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:8080"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 10s
+      timeout: 6s
+      retries: 15
+      start_period: 60s
+volumes:
+  mysql:
+  vectors:
+  uploads:

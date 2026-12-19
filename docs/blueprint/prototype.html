@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocuMind · Review prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#19283b;font:16px/1.55 system-ui}header{background:#12263b;color:white}main,nav{width:min(1100px,92%);margin:auto}nav,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:19px 0}nav b{font-size:21px;margin-right:auto}main{padding:36px 0}small,label{font-weight:650}small{letter-spacing:.07em}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.04em;margin:10px 0}h2{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px;margin:24px 0}article{min-width:0;background:white;border:1px solid #d6e0e9;border-radius:15px;padding:22px;margin-bottom:16px}.grid article{margin:0}pre{overflow:auto;padding:16px;background:#13293f;color:#beefe1;border-radius:9px;line-height:1.8;font-size:14px}button,input{font:inherit;padding:10px 15px;border-radius:8px;border:1px solid #a6b7c6;background:white;color:#18354b}button{cursor:pointer;font-weight:600}button:hover{box-shadow:0 0 0 2px #55bfae}.primary{background:#08685d;color:white;border-color:#08685d}input{width:100%;margin:8px 0 16px}strong{background:#fff0cf;color:#784400;border-radius:20px;padding:6px 14px}p{margin:8px 0 14px}#answer{border-left:5px solid #087f70}li{overflow-wrap:anywhere}footer{color:#526779}code{overflow-wrap:anywhere}
+</style>
+<header><nav><b>◈ DocuMind</b> Atlas API / Sample project <button id="ask">Ask about this route</button></nav></header>
+<main><small>REVIEW QUEUE　 /　 API CONTRACTS　 /　 001</small>
+<h1>Register a user</h1><div class="row"><strong id="status" role="status">Needs review</strong><span id="summary">One path difference · Same HTTP method</span></div>
+<div class="grid"><article><small id="guide">01　 README.md · v1 · L18</small><h2>Integration guide</h2><pre id="path">POST /api/users/register</pre>Explicitly paired with AuthController.register()</article>
+<article><small>02　 AuthController.java · sample A · L9–14</small><h2>Spring MVC mapping</h2><pre>@RequestMapping("/api/v1/auth")
+class AuthController {
+  @PostMapping("/register")
+  // …
+}</pre><code>POST /api/v1/auth/register</code></article></div>
+<article hidden id="answer"><small>SAMPLE ANSWER · SCRIPTED</small><h2>Which endpoint does Spring declare?</h2>POST /api/v1/auth/register [02]. <span id="conflict">The guide lists another path [01].</span> Verify any gateway rewrite before updating clients.</article>
+<article id="review"><h2>Suggested edit · AI example</h2><p>Update line 18 to <code>POST /api/v1/auth/register</code> if clients call this service directly. Check gateway aliases first.</p>
+<form id="form"><label for="reason">Review reason</label><input id="reason" required pattern=".*\S.*" value="Sample deployment uses direct service calls.">
+<div class="row"><button class="primary" value="Confirmed">Confirm mismatch</button><button value="Dismissed">Dismiss</button></div></form></article>
+<article><div class="row"><h2>Activity</h2><button id="run">Recheck README v2 →</button><button onclick="location.reload()">Reset sample</button></div><ol id="log" aria-live="polite"><li>v1 comparison found a different path.</li></ol></article>
+<footer>Design prototype · Fictional snapshots · No upload, model call or saved changes</footer></main>
+<script>
+const el=id=>document.getElementById(id)
+function record(state,note){
+ el('status').textContent=state
+ const entry=document.createElement('li')
+ entry.textContent=note
+ el('log').append(entry)
+ el('review').hidden=true
+}
+el('ask').onclick=()=>{el('answer').hidden=!el('answer').hidden}
+el('form').onsubmit=e=>{
+ e.preventDefault()
+ const state=e.submitter.value
+ record(state,state+' — '+el('reason').value)
+ el('run').focus()
+}
+el('run').onclick=()=>{
+ el('guide').textContent='01　 README.md · v2 · L18'
+ el('path').textContent='POST /api/v1/auth/register'
+ el('summary').textContent='Path and method match'
+ el('conflict').textContent='The revised guide agrees [01].'
+ record('Matched','v2 guide now matches the declared route. Previous review retained.')
+ el('run').hidden=true
+}
+</script></html>

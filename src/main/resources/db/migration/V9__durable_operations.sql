@@ -1,0 +1,14 @@
+ALTER TABLE jobs
+    ADD COLUMN result_revision BIGINT NULL,
+    ADD COLUMN created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    ADD COLUMN updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6);
+
+CREATE TABLE pdf_cleanup (
+    document_id BIGINT PRIMARY KEY,
+    owner_id BIGINT NOT NULL,
+    storage_key VARCHAR(500) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    available_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX cleanup_schedule (available_at),
+    INDEX cleanup_owner (owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

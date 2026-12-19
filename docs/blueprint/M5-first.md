@@ -1,0 +1,59 @@
+# Local retrieval study
+
+Atlas v1 plus both bundled PDFs, one run per prompt. Synthetic diagnostic samples share the same corpus. No held-out production accuracy is implied.
+
+| Questions | Count | BM25 Recall@5 | Vector Recall@5 | RRF Recall@5 | Answers returned |
+|---|---:|---:|---:|---:|---:|
+| answerable | 10 | 100.0% | 100.0% | 100.0% | 0 |
+| conflicting | 10 | 95.0% | 95.0% | 100.0% | 0 |
+| ambiguous | 10 | — | — | — | 0 |
+| absent | 10 | — | — | — | 0 |
+
+Recall is the mean fraction of labelled locations retrieved per question. A conflicting question expects both extracted route records. Only the first two groups have gold locations. Responses on absent questions need review. A saved excerpt can be unrelated even when its location is valid.
+
+Hybrid requests 40/40. Conflicting prompts with a paired warning 10/10. End-to-end p50 688 ms and p95 1031 ms after browser warm-up.
+
+## Per-question results
+
+| Group | Question | Outcome | Extracted evidence |
+|---|---|---|---|
+| answerable | Where is the extracted page text stored? | RELATED_EXCERPT | Text is extracted page by page and stored in MySQL. (documind-sample.pdf · PDF #9 p.2) |
+| answerable | How are uploads validated? | RELATED_EXCERPT | Uploads are validated by extension, content type, size, and PDF header. (documind-sample.pdf · PDF #9 p.2) |
+| answerable | How many pages of selectable text does the sample contain? | INSUFFICIENT_EVIDENCE | — |
+| answerable | How are page numbers preserved? | RELATED_EXCERPT | Page numbers are preserved as 1-based values. (documind-sample.pdf · PDF #9 p.3) |
+| answerable | What does an embedding map text to? | INSUFFICIENT_EVIDENCE | — |
+| answerable | Which metadata is stored beside each vector? | INSUFFICIENT_EVIDENCE | — |
+| answerable | Which endpoint inspects token counts? | INSUFFICIENT_EVIDENCE | — |
+| answerable | What is the default local provider like? | INSUFFICIENT_EVIDENCE | — |
+| answerable | How is each page chunked? | RELATED_EXCERPT | Each page is chunked independently so every chunk keeps its source page number. (documind-phase3-sample.pdf · PDF #10 p.1) |
+| answerable | Which model is recommended for production? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | What path should I use to register a user? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Does the registration guide agree with the Spring mapping? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Compare POST register paths in the guide and controller. | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Which endpoint handles registration in AuthController versus README? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Is POST /api/users/register declared in the controller? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Do the documented and implemented register routes match? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | What URL is used for register user? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | How does the API guide describe registration versus the code? | INSUFFICIENT_EVIDENCE | — |
+| conflicting | Show the declared and documented POST endpoints. | INSUFFICIENT_EVIDENCE | — |
+| conflicting | What is the mismatch in the register path? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | What version should we deploy? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | Which model is best? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | What is the correct path? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | How is the API used? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | What does this sample demonstrate? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | Which provider should we pick? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | How does verification work? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | What is the current phase? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | Which document is authoritative? | INSUFFICIENT_EVIDENCE | — |
+| ambiguous | What should I change? | INSUFFICIENT_EVIDENCE | — |
+| absent | How much does the service cost? | INSUFFICIENT_EVIDENCE | — |
+| absent | When does the session expire? | INSUFFICIENT_EVIDENCE | — |
+| absent | What is the maximum PDF size in megabytes? | INSUFFICIENT_EVIDENCE | — |
+| absent | What is the production database password? | INSUFFICIENT_EVIDENCE | — |
+| absent | What is the support email address? | INSUFFICIENT_EVIDENCE | — |
+| absent | Which Java version is required? | INSUFFICIENT_EVIDENCE | — |
+| absent | What HTTP status does registration return? | INSUFFICIENT_EVIDENCE | — |
+| absent | How many requests per second are allowed? | INSUFFICIENT_EVIDENCE | — |
+| absent | What is the vector dimension count? | INSUFFICIENT_EVIDENCE | — |
+| absent | Which cloud region stores uploads? | INSUFFICIENT_EVIDENCE | — |
