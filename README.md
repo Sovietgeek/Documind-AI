@@ -75,3 +75,11 @@ The public browser edition uses separate browser-side search. This repository in
 - [Reliability design](docs/blueprint/M5-operations.md), [release rehearsal](docs/blueprint/M5-release.md) and [detailed backend reference](REFERENCE.md)
 - [Workflow checks](.github/workflows/verify.yml) and [browser regression scripts](checks)
 
+
+## API documentation checks on pull requests
+
+The existing GitHub Actions Maven verification runs `ProjectApiContractTest` on pushes and pull requests. The first covered API is [Projects](docs/projects-api.md). Run `./mvnw -Dtest=ProjectApiContractTest test` locally without Docker or a model.
+
+Each Markdown heading pairs a controller method signature with one HTTP method and path. JavaParser reads the controller source. The test checks both directions so a new handler without a guide entry also fails. A mismatch reports both file locations and the expected route. Check gateway aliases before changing documentation.
+
+This check covers literal Spring controller routes in ProjectController. It does not verify runtime routing, access rules, request bodies or response schemas.
