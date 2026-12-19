@@ -156,13 +156,21 @@ class AccountIntegrationTest {
 		String draft = drift + "/checks/" + check + "/draft";
 		projectPost(other, draft, "{}").andExpect(status().isNotFound());
 		projectPost(owner, draft, "{}").andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.guide.path").value("README.md"))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.guide.firstLine").value(2))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.spring.path").value("A.java"))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.edit.markdown").doesNotExist())
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.replacement").value("POST /new"));
 		String review = drift + "/checks/" + check + "/reviews";
 		String body = "{\"revision\":%d,\"decision\":\"CONFIRMED\",\"reason\":\"Direct call\"}".formatted(rev);
 		projectPost(other, review, body).andExpect(status().isNotFound());
 		projectPost(owner, review, body).andExpect(status().isOk());
+		projectPost(owner, draft, "{}").andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.edit.markdown").value("# Add\nPOST /new"));
 		projectPost(owner, review, body).andExpect(status().isConflict());
 		uploadSnapshot(owner, base, "# Add\n\nPOST /old", code);
+		projectPost(owner, draft, "{}").andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.edit.markdown").doesNotExist());
 		uploadSnapshot(owner, base, "# Add\nPOST /new", "class {");
 		uploadSnapshot(owner, base, "# Add\nPOST /new", code);
 		projectPost(owner, review, body).andExpect(status().isConflict());

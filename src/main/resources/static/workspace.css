@@ -369,3 +369,7 @@ dialog::backdrop {
 #projectAnswer blockquote { border-left: 3px solid #197455; padding: 12px; margin: 14px 0; background: #eff6f2; }
 #projectAnswer blockquote button { font-size: 12px; margin-left: 10px; padding: 5px 9px; }
 #findings .draftOutput:not(:empty) { background: #eef5f2; padding: 14px; border-radius: 12px; white-space: normal; }
+#findings .draftOutput { overflow-wrap: anywhere; }
+#findings .draftOutput pre { white-space: pre-wrap; padding: 10px; margin: 4px 0; border-left: 3px solid; }
+#findings .draftOutput .removedLine { background: #ffede9; color: #8e3020; }
+#findings .draftOutput .addedLine { background: #d6f5df; color: #125638; }

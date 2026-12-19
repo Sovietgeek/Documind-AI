@@ -67,6 +67,44 @@ const driftDesk = (() => {
     coverage(rows);
   }
 
+  function downloadCorrection(result) {
+    const file = new Blob([result.edit.markdown], { type: 'text/markdown;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    const name = result.guide.path.split('/').pop().replace(/\.md$/, '');
+    link.download = name + '.revision-' + result.revision + '.corrected.md';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function showCorrection(box, result, row) {
+    const { guide, spring, edit } = result;
+    add(box, 'small', result.generated ? 'AI explanation · verify wording' : 'Rule-based explanation');
+    add(box, 'p', result.explanation);
+    add(box, 'h4', 'Suggested edit · snapshot #' + result.revision);
+    add(box, 'p', guide.path + ' · line ' + guide.firstLine);
+    if (edit) {
+      add(box, 'pre', '− ' + edit.original).className = 'removedLine';
+      add(box, 'pre', '+ ' + edit.proposed).className = 'addedLine';
+    } else {
+      add(box, 'p', 'This line needs a manual edit. Compare the original sources before changing it.');
+    }
+    add(box, 'p', 'Spring evidence · ' + spring.path + ' · lines ' + spring.firstLine + '–' + spring.lastLine);
+    add(box, 'code', result.replacement);
+    if (!edit || !latest || row.state === 'DISMISSED') return;
+    if (row.state !== 'CONFIRMED') {
+      add(box, 'p', 'Check gateway aliases first. Confirm the mismatch and reopen this draft to download a copy.');
+      return;
+    }
+    if (!edit.markdown) {
+      add(box, 'p', 'This draft is read-only. Refresh the project to review the latest snapshot.');
+      return;
+    }
+    add(box, 'p', 'The copy changes only the highlighted route. Your snapshot and GitHub repository stay unchanged.');
+    const download = add(box, 'button', 'Download corrected Markdown');
+    download.onclick = () => downloadCorrection(result);
+  }
+
   function renderFinding(parent, row) {
     const card = add(parent, 'article', '');
     card.dataset.state = row.state;
@@ -97,10 +135,7 @@ const driftDesk = (() => {
         try {
           const result = await api(endpoint + '/checks/' + row.id + '/draft', { method: 'POST' });
           box.replaceChildren();
-          add(box, 'small', result.generated ? 'AI draft · verify before use' : 'Rule-based fallback');
-          add(box, 'p', result.explanation);
-          add(box, 'pre', 'Guide     ' + result.before + '\nSpring    ' + result.replacement);
-          add(box, 'p', 'Use the Spring route only for direct calls. Check gateway aliases first.');
+          showCorrection(box, result, row);
         } catch (error) {
           box.textContent = error.message;
         }

@@ -95,3 +95,15 @@ The authenticated endpoint validates ownership before downloading a ZIP from a f
 Limits are 10 MiB compressed, 5,000 archive entries, 500 selected files, 1 MiB per selected file and 10 MiB total selected content. Larger repositories can use a curated local upload. Private repositories, branch selectors and webhook sync are outside this version. The browser-only demo has no repository importer.
 
 For an optional real network check with the test databases running, use `./mvnw -Dgithub.live=true -Dtest=AccountIntegrationTest#importsPublicDefaultBranchIntoPrivateProject test`. Normal CI uses local ZIP fixtures.
+
+## Review and export a route correction
+
+1. Import Atlas v1 in the accounts app and pair the registration guide with the Spring handler.
+2. Select **Explain & draft**. Inspect the original Markdown line, suggested change and Spring source location. Verify the release and gateway configuration.
+3. Confirm a real mismatch with a reason. Reopen **Explain & draft** on the latest snapshot and choose **Download corrected Markdown**. Review the downloaded copy before committing it yourself.
+
+Spring AI receives the two route strings for explanation and suggested wording. A local check requires both literal routes and rejects additional route-like text. That check cannot establish whether the prose is true. Missing or rejected output gets a labelled rule-based explanation.
+
+Java builds the edit from the stored evidence independently of the model. The export is based on the imported UTF-8 snapshot and changes one route per copy. It retains supported list markers, inline code formatting and line endings. Ambiguous lines require manual editing. Historical and unconfirmed findings are preview-only. No GitHub write permissions are used.
+
+Run `node checks/source-explorer.cjs` with Playwright and the local accounts stack to verify the download, original snapshot, review history and mobile layout.

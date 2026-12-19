@@ -3,6 +3,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
+const { readFile } = require('node:fs/promises');
 
 async function verify(page) {
   const errors = [];
@@ -53,6 +54,18 @@ async function verify(page) {
   await page.fill('#findings input', 'Verified direct application path');
   await page.click('#findings button[value=CONFIRMED]');
   await page.waitForSelector('[data-state="CONFIRMED"]');
+  await page.click('.draftButton');
+  const exportButton = page.getByRole('button', { name: 'Download corrected Markdown' });
+  await exportButton.waitFor({ timeout: 90000 });
+  assert.match(await page.textContent('.removedLine'), /POST \/api\/users\/register/);
+  assert.match(await page.textContent('.addedLine'), /POST \/api\/v1\/auth\/register/);
+  assert.match(await page.textContent('.draftOutput'), /README-v1.md · line 18/);
+  console.log(await page.textContent('.draftOutput small'));
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
+  const original = await readFile(fixtures + 'README-v1.md', 'utf8');
+  assert.equal(await readFile(await download.path(), 'utf8'),
+    original.replace('POST /api/users/register', 'POST /api/v1/auth/register'));
+  await preview('/api/users/register');
   await upload('v1', 1);
   await page.waitForSelector('[data-state="CONFIRMED"]');
   await upload('v2', 2);
@@ -69,6 +82,9 @@ async function verify(page) {
   await page.waitForSelector('[data-state="DISMISSED"]');
   await page.selectOption('#revision', { index: 2 });
   await preview('/api/users/register');
+  await page.click('.draftButton');
+  await page.locator('.addedLine').waitFor({ timeout: 90000 });
+  assert.equal(await exportButton.count(), 0);
   assert.equal(await page.locator('#bindRoutes').isVisible(), false);
   assert.equal(await page.locator('#findings input').count(), 0);
   await page.setViewportSize({ width: 360, height: 800 });
