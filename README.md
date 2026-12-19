@@ -78,8 +78,10 @@ The public browser edition uses separate browser-side search. This repository in
 
 ## API documentation checks on pull requests
 
-The existing GitHub Actions Maven verification runs `ProjectApiContractTest` on pushes and pull requests. The first covered API is [Projects](docs/projects-api.md). Run `./mvnw -Dtest=ProjectApiContractTest test` locally without Docker or a model.
+GitHub Actions runs `ApiContractTest` on pushes and pull requests. Run `./mvnw -Dtest=ApiContractTest test` locally without Docker or a model.
 
-Each Markdown heading pairs a controller method signature with one HTTP method and path. JavaParser reads the controller source. The test checks both directions so a new handler without a guide entry also fails. A mismatch reports both file locations and the expected route. Check gateway aliases before changing documentation.
+The test scans Java files under `src/main/java` and compares Spring mappings with the checked-in [Projects guide](docs/projects-api.md) and [Spring API reference](docs/spring-api.md). It discovers new controllers without a filename convention. Tests never regenerate the guides.
 
-This check covers literal Spring controller routes in ProjectController. It does not verify runtime routing, access rules, request bodies or response schemas.
+To document a handler, add a heading with its fully qualified class and method signature in a `*-api.md` file under `docs`. Put one HTTP method and path on a separate line below it. Follow the existing parameter type spelling. The signature keeps same-named controllers in different packages distinct.
+
+The check reports missing, stale and duplicate entries together. For a mismatch it shows both locations and routes. Confirm gateway aliases before editing. This is a static comparison across profiles. It covers literal routes on directly annotated Spring controllers. Custom annotations, runtime routing, access rules, request bodies and response schemas are outside its scope.
