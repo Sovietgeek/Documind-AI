@@ -8,6 +8,8 @@
 
 The public walkthrough uses fictional snapshots and runs entirely in the browser. This repository contains the Java application. Run it locally for authenticated projects, JavaParser, background processing and Spring AI inference.
 
+[Watch the 30-second local Java and Ollama run](docs/blueprint/DocuMind-review.webm) · [VM deployment and cost assessment](docs/blueprint/M7-hosting.md)
+
 ![Accounts dashboard with project, library, answer and job counters](docs/blueprint/M5-dashboard.png)
 
 ## Follow one change

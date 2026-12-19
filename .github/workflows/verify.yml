@@ -21,6 +21,10 @@ jobs:
       - name: Test browser retrieval fixtures
         if: hashFiles('checks/browser/search.test.mjs') != ''
         run: node --test checks/browser/search.test.mjs
+      - name: Check VM deployment boundaries
+        run: |
+          sh -n deploy/vm.sh
+          node checks/vm.cjs
       - run: docker compose up -d --wait
       - run: sh mvnw -B clean verify
       - run: docker build -t documind:ci .
