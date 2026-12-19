@@ -6,7 +6,9 @@
 <title>DocuMind · Engineering workspace</title>
 <link rel="stylesheet" href="/workspace.css">
 <link rel="stylesheet" href="/dashboard.css">
+<link rel="stylesheet" href="/review-workspace.css">
 <script defer src="/workspace.js"></script>
+<script defer src="/navigation.js"></script>
 <script defer src="/operations.js"></script>
 <script defer src="/pull-review.js"></script>
 <script defer src="/drift.js"></script>
@@ -14,8 +16,14 @@
 <script defer src="/sources.js"></script>
 </head>
 <body>
-<aside>
+<aside id="sidebar">
   <header><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c8f487"/><path d="M8 9h8l4 4h8v14h-8l-4-4H8z" fill="#153a31"/><path d="M16 9v14m4-10v14" stroke="#c8f487" stroke-width="1.5"/></svg>DocuMind</header>
+  <nav id="workspaceNav" aria-label="Workspace" hidden>
+    <button data-area="home"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</button>
+    <button data-area="sources"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 8v8m12 0V9q0-4-4-4h-2m3-3-3 3 3 3"/></svg>API review</button>
+    <button data-area="knowledge"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Ask project</button>
+    <button data-area="documents"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h6"/></svg>PDF workspace</button>
+  </nav>
   <button id="upload">＋ &nbsp; Upload PDF</button><input type="file" id="file" accept=".pdf" hidden>
   <label for="filter">Library <span id="count"></span></label>
   <input id="filter" placeholder="Find a document">
@@ -23,7 +31,8 @@
   <footer id="mode">Connecting…</footer>
 </aside>
 <main>
-  <div class="bar"><span>DocuMind &nbsp; / &nbsp; Workspace</span><button id="refreshStats" hidden>Refresh activity</button></div>
+  <div class="bar"><button id="menuToggle" hidden aria-controls="sidebar" aria-expanded="false">☰ Menu</button>
+    <span id="breadcrumb">DocuMind / Workspace</span><button id="refreshStats" hidden>Refresh activity</button></div>
   <div id="overview" hidden>
     <small>PRIVATE WORKSPACE</small>
     <h1>Engineering desk</h1>
@@ -52,8 +61,10 @@
     <p>Projects are private. PDFs below stay in your personal library.</p>
   </details>
   <details id="sources" hidden>
-    <summary>Source explorer <span id="sourceCount"></span></summary>
+    <summary>API review <span id="sourceCount"></span></summary>
     <p id="jobStatus" role="status"></p>
+    <div id="importPanel">
+    <h3>Import a snapshot</h3>
     <form id="importSources">
       <label>Release<input id="release" required maxlength="80" placeholder="e.g. v1.0"></label>
       <label>Snapshot<input id="snapshot" type="file" multiple required accept=".java,.md,.zip"></label>
@@ -66,21 +77,34 @@
       <button>Import from GitHub</button>
     </form>
     <p id="githubHelp">Import the full default branch or pull request head. Public repositories only. Maximum 10 MiB ZIP and 500 Java or Markdown files.</p>
+    </div>
     <div id="revisionView" hidden>
-      <label for="revision">Revision history</label>
-      <select id="revision"></select>
+      <div class="revisionBar">
+        <label for="revision">Revision</label>
+        <select id="revision"></select>
+        <button id="toggleImport" aria-expanded="false" aria-controls="importPanel">＋ Import</button>
+      </div>
       <section id="reviewDashboard" aria-label="Review dashboard"></section>
+      <div id="reviewNav" role="group" aria-label="Review views">
+        <button data-panel="evidencePanel">Evidence</button>
+        <button data-panel="driftDesk">Decisions</button>
+        <button data-panel="filePanel">Files</button>
+      </div>
       <div id="sourceReport" role="status"></div>
+      <div id="filePanel">
       <label for="filePicker">Inspect a file</label>
       <select id="filePicker"></select>
       <pre id="fileBody" tabindex="0"></pre>
-      <h3>Pair a guide entry with a handler</h3>
-      <p>Choose one on each side to preview their original lines. Save a pair to check it on each new snapshot.</p>
+      </div>
+      <div id="evidencePanel">
+      <h3>Compare source lines</h3>
+      <p>Select the same operation in both sources. Saved pairs are checked again on each import.</p>
       <div class="evidenceGrid">
         <div><label for="guideChoice">Guide</label><select id="guideChoice"></select><pre id="guideBody"></pre></div>
         <div><label for="codeChoice">Spring MVC</label><select id="codeChoice"></select><pre id="codeBody"></pre></div>
       </div>
       <button id="bindRoutes" type="button">Save pair &amp; check</button>
+      </div>
       <div id="driftDesk">
         <h3>Documentation review</h3>
         <p id="reviewNotice" role="status"></p>
@@ -115,7 +139,7 @@
     <label for="answerHistory">Recent questions</label>
     <select id="answerHistory"></select>
   </details>
-  <section>
+  <section id="documents">
     <div class="document-head"><small id="meta">PDF WORKSPACE</small><small id="state"></small>
       <button id="removeDocument" class="danger" hidden>Delete PDF</button></div>
     <h1 id="title">Explore a document</h1>

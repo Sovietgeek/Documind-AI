@@ -19,7 +19,7 @@ async function prepare(page) {
   await page.fill('#release', 'v1');
   await page.setInputFiles('#snapshot', 'docs/blueprint/Atlas-v1.zip');
   await page.click('#importSources button');
-  await page.waitForSelector('#jobStatus[data-state="DONE"]', {timeout: 30000});
+  await page.waitForSelector('#revisionView:visible', {timeout: 30000});
   await page.selectOption('#guideChoice:enabled', {index: 1});
   await page.selectOption('#codeChoice:enabled', {index: 1});
   await page.click('#bindRoutes');
@@ -28,7 +28,7 @@ async function prepare(page) {
   await page.waitForSelector('.draftOutput pre');
   assert.match(await page.textContent('.draftOutput'), /POST \/api\/v1\/auth\/register/);
   console.log('Draft', await page.textContent('.draftOutput'));
-  await page.click('#knowledge summary');
+  await page.click('[data-area="knowledge"]');
   for (const [index, file] of ['documind-sample.pdf','documind-phase3-sample.pdf'].entries()) {
     await page.waitForSelector('#upload:enabled');
     await page.setInputFiles('#file', 'samples/' + file);
@@ -50,10 +50,7 @@ async function prepare(page) {
   }
   await page.selectOption('#answerHistory', '0');
   if (process.argv.includes('--dashboard')) {
-    await page.evaluate(() => {
-      for (const id of ['projects','sources','knowledge']) document.getElementById(id).open = false;
-      window.scrollTo(0, 0);
-    });
+    await page.click('[data-area="home"]');
     await page.screenshot({path:'target/m5-dashboard.png'});
     await page.click('#knowledge summary');
   }
@@ -122,6 +119,7 @@ async function verifyRemoval(page, context) {
   assert.equal(before.projects, 1);
   assert.equal(before.documents, 2);
   assert.ok(before.questions > 0);
+  await page.click('[data-area="documents"]');
   await page.click('#removeDocument');
   await page.click('#deleteDialog button[value=cancel]');
   assert.equal((await summary()).documents, 2);

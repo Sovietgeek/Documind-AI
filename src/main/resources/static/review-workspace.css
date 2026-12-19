@@ -1,0 +1,90 @@
+/* Navigation is only enabled for authenticated workspaces. */
+body[data-view] { grid-template-columns: 240px minmax(0,1fr); }
+body[data-view] aside { padding: 26px 17px; overflow-y: auto; }
+body[data-view] header { margin: 0 8px 28px; }
+body[data-view] aside label { margin-top: 22px; }
+#workspaceNav { flex: none; display: grid; gap: 4px; margin: 0 0 24px; max-height: none; }
+#workspaceNav button { display: flex; align-items: center; gap: 12px; color: #d0e4de; padding: 11px 14px; }
+#workspaceNav button::before { content: none; }
+#workspaceNav button[aria-current] { background: #245345; color: #e2ffb6; font-weight: 650; }
+#workspaceNav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; }
+#accountEmail { margin-top: 12px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+body[data-view] #logout { padding: 6px 12px; margin-top: 6px; }
+body[data-view] #library { min-height: 60px; }
+#menuToggle { display: none; }
+body[data-view]:not([data-view="home"]) :is(#overview,#projects,#refreshStats),
+body[data-view]:not([data-view="home"],[data-view="knowledge"]) #knowledge,
+body[data-view]:not([data-view="home"],[data-view="sources"]) #sources,
+body[data-view]:not([data-view="documents"]) #documents { display: none; }
+body[data-view] main { width: 100%; max-width: 1450px; margin-inline: auto; }
+body[data-view] .bar { font-weight: 600; }
+#breadcrumb { min-width: 0; overflow-wrap: anywhere; }
+body[data-view] h1 { font-family: inherit; font-weight: 700; }
+body[data-view] #projects { margin-top: 28px; }
+body[data-view="sources"] #sources, body[data-view="knowledge"] #knowledge {
+  padding: 0; border: none; background: transparent; box-shadow: none; margin: 20px 4%;
+}
+body[data-view] main > details[open]:not(#projects) > summary { border: 0; padding: 0; font-size: 24px; letter-spacing: -.04em; }
+body[data-view] main > details[open]:not(#projects) > summary::after { content: 'Back to overview'; font-size: 13px; letter-spacing: 0; }
+#sourceCount { font-weight: 400; letter-spacing: 0; }
+#sources #jobStatus[data-state="DONE"] { display: none; }
+#sources .revisionBar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#sources .revisionBar label { margin: 0; }
+#revision { flex: 1 1 210px; margin: 0; font-size: 14px; }
+#toggleImport { padding: 10px 16px; }
+#importPanel,#evidencePanel,#filePanel,#driftDesk,body[data-view="knowledge"] #knowledge {
+  background: white; padding: 20px; border: 1px solid var(--line); border-radius: 14px; margin-block: 16px;
+}
+#sources h3 { margin: 0; letter-spacing: -.025em; }
+#sources #reviewDashboard { position: relative; background: white; margin: 16px 0; padding: 18px 22px; }
+#reviewDashboard > small { font-size: 10px; }
+#reviewDashboard > button { position: absolute; top: 18px; right: 20px; background: #e9f4ed; color: #135541; }
+#reviewDashboard > p:last-child { font-size: 13px; }
+#reviewDashboard .reviewMetrics { margin: 12px 0; }
+.reviewMetrics button { gap: 0; border-radius: 10px; padding: 10px 16px; }
+.reviewMetrics button:not(:hover)[aria-pressed="false"] { background: #f6f9f8; }
+.reviewMetrics button[data-filter="NEEDS_REVIEW"]:not(:hover)[aria-pressed="false"] {
+  border-color: #ecd7ac; background: #fff8e8; color: #82480e;
+}
+.reviewMetrics strong { line-height: 1.25; }
+#reviewNav { display: flex; gap: 18px; border-bottom: 1px solid #cadbd5; }
+#reviewNav button { background: transparent; padding: 10px 5px; color: #4e6861; border-radius: 0;
+  border-bottom: 3px solid transparent; }
+#reviewNav button[aria-pressed="true"] { color: #135741; border-color: #17775c; }
+.evidenceGrid { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 15px 0; }
+.evidenceGrid > div { background: #f3f7f5; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+#sources .evidenceGrid label { margin-top: 0; }
+#sources .evidenceGrid select { margin: 0; font-size: 14px; }
+#sources .evidenceGrid pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; }
+#sources #guideBody { color: #ffe2ae; }
+#sources #reviewFilter { max-width: 360px; }
+#findings article { box-shadow: none; }
+.routeComparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }
+.routeComparison > div { display: grid; gap: 5px; padding: 12px; border-radius: 9px; background: #f4f6fa; margin: 0; }
+.routeComparison > div + div { background: #edf7f1; }
+.routeComparison code { font: 600 14px/1.5 Consolas,monospace; }
+.routeComparison span { font-size: 13px; color: var(--muted); }
+@media(max-width: 1000px) {
+  body[data-view] { grid-template-columns: 210px minmax(0,1fr); }
+  .evidenceGrid, .routeComparison { grid-template-columns: 1fr; }
+}
+@media(max-width: 760px) {
+  body[data-view] { display: block; }
+  body[data-view]:not(.menuOpen) aside { display: none; }
+  body[data-view] aside { position: static; height: auto; padding: 14px 5%; }
+  body[data-view] header { margin-bottom: 12px; }
+  body[data-view] #workspaceNav { margin-bottom: 12px; }
+  body[data-view] .bar { gap: 8px; min-height: 54px; }
+  #menuToggle { display: block; font-size: 13px; padding: 7px 10px; }
+  #breadcrumb { margin-right: auto; }
+  body[data-view] #refreshStats { font-size: 12px; }
+  #sources #reviewDashboard,#importPanel,#evidencePanel,#filePanel,#driftDesk { padding: 13px; }
+  #reviewDashboard > button { position: static; width: 100%; }
+  #reviewNav { gap: 12px; }
+  #reviewNav button { font-size: 14px; }
+  .reviewMetrics button { padding: 10px; }
+  #sources .revisionBar label { display: none; }
+  #revision { flex-basis: 140px; }
+  #sources .revisionBar button { padding-inline: 10px; }
+  body[data-view] main > details[open]:not(#projects) > summary::after { content: none; }
+}

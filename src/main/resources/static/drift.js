@@ -18,7 +18,6 @@ const driftDesk = (() => {
     detail = snapshot;
     locationLabel = describe;
     preview = show;
-    $('bindRoutes').hidden = !latest;
     await refresh();
   }
 
@@ -44,7 +43,10 @@ const driftDesk = (() => {
         body: JSON.stringify({ revision, ...body }),
       });
       await refresh();
+      workspaceNav.panel('driftDesk');
+      $('reviewNav').scrollIntoView({ block: 'nearest' });
     } catch (error) {
+      workspaceNav.panel('driftDesk');
       $('reviewNotice').textContent = error.message;
     }
   }
@@ -52,6 +54,7 @@ const driftDesk = (() => {
   function render() {
     const rows = checks.filter(row => row.revisionId === revision && !row.retired);
     const count = rows.filter(row => row.state === 'NEEDS_REVIEW').length;
+    $('bindRoutes').hidden = !latest;
     $('reviewNotice').textContent = (latest ? 'Current snapshot' : 'Historical snapshot · read only') +
       ' · ' + count + ' awaiting review · ' + rows.length + ' paired';
     const findings = $('findings');
@@ -103,8 +106,9 @@ const driftDesk = (() => {
     }
     const handlers = detail.routes.filter(route => route.kind === 'CODE' && !route.issue).length;
     const skipped = detail.files.filter(file => file.issue).length;
-    add(panel, 'p', detail.files.length + ' files · ' + handlers + ' handlers · ' + rows.length +
-      ' pairs · ' + skipped + ' skipped files');
+    const quantity = (count, name) => count + ' ' + name + (count === 1 ? '' : 's');
+    add(panel, 'p', [quantity(detail.files.length, 'file'), quantity(handlers, 'handler'),
+      quantity(rows.length, 'pair'), quantity(skipped, 'skipped file')].join(' · '));
     const grid = add(panel, 'div', '');
     grid.className = 'reviewMetrics';
     for (const [state, title] of [['NEEDS_REVIEW', 'Needs review'], ['CONFIRMED', 'To correct'],
@@ -116,6 +120,7 @@ const driftDesk = (() => {
       add(button, 'strong', rows.filter(row => row.state === state).length);
       add(button, 'span', title);
       button.onclick = () => {
+        workspaceNav.panel('driftDesk');
         const filter = $('reviewFilter');
         filter.value = filter.value === state ? '' : state;
         render();
@@ -126,6 +131,7 @@ const driftDesk = (() => {
     const inspect = add(panel, 'button', 'Inspect possible gaps · ' + gaps);
     inspect.type = 'button';
     inspect.onclick = () => {
+      workspaceNav.panel('driftDesk');
       $('coverage').open = true;
       $('coverageCount').focus();
       $('coverage').scrollIntoView({ block: 'center' });
@@ -178,16 +184,21 @@ const driftDesk = (() => {
     card.dataset.state = row.state;
     add(card, 'small', stateName(row.state) + ' · ' + outcomes[row.outcome]);
     add(card, 'h4', row.guideLabel + ' · ' + row.handler);
-    for (const [label, id] of [['Guide', row.guideId], ['Code', row.codeId]]) {
+    const comparison = add(card, 'div', '');
+    comparison.className = 'routeComparison';
+    for (const [label, id] of [['Guide', row.guideId], ['Spring MVC', row.codeId]]) {
       const route = detail.routes.find(entry => entry.id === id);
-      const text = route ? (route.issue || routeName(route)) + ' · ' + locationLabel(route) : 'Unresolved';
-      add(card, 'p', label + ' · ' + text);
+      const side = add(comparison, 'div', '');
+      add(side, 'small', label);
+      add(side, 'code', route ? route.issue || routeName(route) : 'Unresolved');
+      if (route) add(side, 'span', locationLabel(route));
     }
     const inspect = add(card, 'button', 'Inspect lines');
     inspect.onclick = () => run(async () => {
+      workspaceNav.panel('evidencePanel');
       await preview('guide', row.guideId);
       await preview('code', row.codeId);
-      $('guideChoice').focus();
+      $('evidencePanel').scrollIntoView({ block: 'center' });
     });
     const decision = checks.find(check => check.bindingId === row.bindingId &&
       check.revisionId <= revision && check.reason && check.state === row.state);
@@ -255,7 +266,8 @@ const driftDesk = (() => {
     const guideId = Number($('guideChoice').value);
     const codeId = Number($('codeChoice').value);
     if (!guideId || !codeId) {
-      $('reviewNotice').textContent = 'Select both a guide and a handler above.';
+      $('notice').textContent = 'Select both a guide and a handler before saving.';
+      $(guideId ? 'codeChoice' : 'guideChoice').focus();
       return;
     }
     run(() => save('/bindings', { guideId, codeId }));

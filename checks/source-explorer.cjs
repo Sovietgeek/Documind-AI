@@ -19,10 +19,12 @@ async function verify(page) {
   await page.click('#newProject');
   await page.fill('#projectName', 'Atlas API');
   await page.click('#projectForm button:first-of-type');
-  await page.click('#sources summary');
+  await page.click('[data-area="sources"]');
+  assert.match(await page.textContent('#breadcrumb'), /Atlas API/);
 
   const fixtures = 'docs/blueprint/fixtures/';
   async function upload(version, count) {
+    if (!await page.isVisible('#release')) await page.click('#toggleImport');
     await page.fill('#release', version);
     const inputs = version !== 'v1'
       ? ['docs/blueprint/Atlas-' + version + '.zip']
@@ -30,14 +32,16 @@ async function verify(page) {
     await page.setInputFiles('#snapshot', inputs);
     await page.click('#importSources button');
     await page.waitForSelector('#revisionView:visible');
-    await page.waitForSelector('#snapshot:enabled');
+    await page.waitForSelector('#revision:enabled');
     assert.equal(await page.locator('#revision option').count(), count);
+    if (await page.locator('#findings article').count()) await page.click('[data-panel="driftDesk"]');
   }
 
   async function preview(expected) {
+    await page.click('[data-panel="evidencePanel"]');
     await page.selectOption('#guideChoice', { index: 1 });
     await page.selectOption('#codeChoice:enabled', { index: 1 });
-    await page.waitForSelector('#snapshot:enabled');
+    await page.waitForSelector('#revision:enabled');
     const guide = await page.textContent('#guideBody');
     const code = await page.textContent('#codeBody');
     assert.ok(guide.includes('18  POST ' + expected), guide);
@@ -47,6 +51,13 @@ async function verify(page) {
   }
 
   await upload('v1', 1);
+  await page.focus('[data-panel="evidencePanel"]');
+  await page.keyboard.press('End');
+  await page.waitForSelector('#fileBody:visible');
+  assert.match(await page.textContent('#fileBody'), /AuthController|Atlas API/);
+  await page.waitForSelector('#revision:enabled');
+  await page.keyboard.press('Home');
+  await page.waitForSelector('#evidencePanel:visible');
   await preview('/api/users/register');
   assert.match(await page.textContent('#coverageCount'), /2/);
   await page.click('#bindRoutes');
@@ -82,7 +93,7 @@ async function verify(page) {
   assert.equal(await metric('FIXED'), '1');
   assert.match(await page.textContent('#reviewHistory'), /Verified direct application path/);
   await page.click('#findings button:first-of-type');
-  await page.waitForSelector('#snapshot:enabled');
+  await page.waitForSelector('#revision:enabled');
   assert.match(await page.textContent('#codeBody'), /auth\/register/);
   await preview('/api/v1/auth/register');
   await upload('v3', 3);
@@ -92,6 +103,7 @@ async function verify(page) {
   await page.waitForSelector('[data-state="DISMISSED"]');
   await page.selectOption('#revision', { index: 2 });
   await preview('/api/users/register');
+  await page.click('[data-panel="driftDesk"]');
   await page.click('.draftButton');
   await page.locator('.addedLine').waitFor({ timeout: 90000 });
   assert.equal(await exportButton.count(), 0);
@@ -101,6 +113,7 @@ async function verify(page) {
   await page.click('#reviewDashboard > button');
   assert.equal(await page.locator('#coverage[open]').count(), 1);
   if (process.env.CHECK_PUBLIC_PR === '1') {
+    await page.click('#toggleImport');
     const url = 'https://github.com/Sovietgeek/Documind-AI/pull/1';
     await page.fill('#repository', url);
     await page.click('#importGitHub button');
@@ -118,13 +131,25 @@ async function verify(page) {
     await search.fill('README.md');
     await changes.getByRole('button', { name: 'README.md', exact: true }).click();
     assert.equal(await page.locator('#filePicker option:checked').textContent(), 'README.md');
-    await page.waitForSelector('#snapshot:enabled');
+    await page.waitForSelector('#revision:enabled');
     assert.match(await page.textContent('#fileBody'), /DocuMind AI/);
     await search.fill('');
     console.log('Verified imported PR head', commit);
   }
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click('#menuToggle');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('#menuToggle', 'aria-expanded'), 'false');
+  await page.click('#menuToggle');
+  await page.click('[data-area="knowledge"]');
+  await page.waitForSelector('#projectQuery:visible');
+  await page.click('#menuToggle');
+  await page.click('[data-area="documents"]');
+  await page.waitForSelector('#title:visible');
+  await page.click('#menuToggle');
+  await page.click('[data-area="home"]');
+  await page.waitForSelector('#overview:visible');
   assert.deepEqual(errors, []);
   console.log('Verified pairing, confirmation, retry, automatic fix, history and 360px layout.');
 }

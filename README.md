@@ -10,7 +10,7 @@ The public walkthrough uses fictional snapshots and runs entirely in the browser
 
 [Watch the 30-second local Java and Ollama run](docs/blueprint/DocuMind-review.webm) · [VM deployment and cost assessment](docs/blueprint/M7-hosting.md)
 
-![Accounts dashboard with project, library, answer and job counters](docs/blueprint/M5-dashboard.png)
+![Atlas guide and Spring handler in the review workspace](docs/blueprint/M8-evidence.png)
 
 ## Follow one change
 
@@ -62,7 +62,7 @@ docker compose stop mysql qdrant
 .\checks\preflight.ps1
 ~~~
 
-Open [localhost:8081](http://localhost:8081/) and create a local account. Create a project, import Atlas v1, then select the guide and handler in Source explorer. Use **Save pair & check**. Upload the two [example PDFs](samples) and open **Ask this project**. Try “Where is the extracted page text stored?” and inspect the cited page. No paid model key is needed.
+Open [localhost:8081](http://localhost:8081/) and create a local account. Create a project, import Atlas v1, then select the guide and handler in **API review → Evidence**. Use **Save pair & check**. Upload the two [example PDFs](samples) and open **Ask this project**. Try “Where is the extracted page text stored?” and inspect the cited page. No paid model key is needed.
 
 ## Evidence and limits
 
@@ -90,7 +90,7 @@ The check reports missing, stale and duplicate entries together. For a mismatch 
 
 ## Import a public GitHub repository
 
-In the local accounts app, open a project and expand **Source explorer**. Paste `https://github.com/Sovietgeek/Documind-AI` into **Public GitHub repository** and select **Import from GitHub**. The default branch is fetched once per submission. Choose a guide entry and handler to review, then use **Save pair & check**. Import again after a change to recheck saved pairs.
+In the local accounts app, open a project and choose **API review** (then **＋ Import** if a revision already exists). Paste `https://github.com/Sovietgeek/Documind-AI` into **Public GitHub repository or pull request** and select **Import from GitHub**. The default branch is fetched once per submission. Choose a guide entry and handler to review, then use **Save pair & check**. Import again after a change to recheck saved pairs.
 
 The authenticated endpoint validates ownership before downloading a ZIP from a fixed GitHub host. Redirects are disabled. It reads only Java and Markdown files in memory, strips the archive root and queues the existing snapshot parser. Imported code is never built or run. The release label includes a short commit ID when available and falls back to HEAD. Identical selected content reuses the earlier revision.
 
@@ -123,3 +123,13 @@ Spring AI receives the two route strings for explanation and suggested wording. 
 Java builds the edit from the stored evidence independently of the model. The export is based on the imported UTF-8 snapshot and changes one route per copy. It retains supported list markers, inline code formatting and line endings. Ambiguous lines require manual editing. Historical and unconfirmed findings are preview-only. No GitHub write permissions are used.
 
 Run `node checks/source-explorer.cjs` with Playwright and the local accounts stack to verify the download, original snapshot, review history and mobile layout.
+
+## Review workspace
+
+Use **Overview** to create or switch projects. Open **API review** to import a snapshot. The revision selector changes the evidence, metrics and decisions together.
+
+- **Evidence** shows the Markdown and Spring source side by side. Select both entries, then save the pair on the current revision.
+- **Decisions** shows findings, proposed corrections and history. Select a metric to filter this view. **Inspect lines** returns to the original pair.
+- **Files** loads the selected source on demand. A changed-file link opens its imported text here.
+
+Use Left, Right, Home and End on the view buttons. On narrow screens open **Menu** to change workspaces and press Escape to close it. **Ask project** combines project evidence with selected PDFs. **PDF workspace** opens a single document.

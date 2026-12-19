@@ -38,6 +38,7 @@ async function all(url) {
 async function run(action, status = 'Loading…') {
   if (busy) return;
   busy = true;
+  const previousFocus = document.activeElement;
   $('notice').textContent = status;
   const lock = (value) =>
     document.querySelectorAll('button,select,input').forEach((el) => (el.disabled = value));
@@ -50,6 +51,9 @@ async function run(action, status = 'Loading…') {
   } finally {
     busy = false;
     lock(false);
+    if (document.activeElement === document.body && previousFocus?.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -75,7 +79,10 @@ function library() {
     const button = add($('library'), 'button', row.originalFilename);
     button.title = row.originalFilename;
     button.classList.toggle('active', row.id === doc?.id);
-    button.onclick = () => run(() => openDoc(row));
+    button.onclick = () => run(async () => {
+      workspaceNav.visit('documents');
+      await openDoc(row);
+    });
   }
 }
 
@@ -235,7 +242,11 @@ $('upload').onclick = () => $('file').click();
 $('file').onchange = () => {
   const file = $('file').files[0];
   $('file').value = '';
-  if (file) run(() => upload(file), 'Extracting pages and indexing passages…');
+  if (file) {
+    if (document.body.dataset.view !== 'knowledge') workspaceNav.visit('documents');
+    else workspaceNav.menu(false);
+    run(() => upload(file), 'Extracting pages and indexing passages…');
+  }
 };
 const picker = $('projectPicker');
 const projectForm = $('projectForm');
@@ -309,7 +320,10 @@ window.addEventListener('DOMContentLoaded', () => run(async () => {
     (capabilities.chat ? ' · AI enabled' : ' · AI off');
   if (capabilities.accounts) {
     session = await api('/session');
-    const logout = add($('mode'), 'button', 'Sign out · ' + session.email);
+    const account = add($('mode'), 'div', session.email);
+    account.id = 'accountEmail';
+    account.title = session.email;
+    const logout = add($('mode'), 'button', 'Sign out');
     logout.id = 'logout';
     logout.onclick = async () => {
       await fetch('/logout', { method: 'POST', headers: { 'X-CSRF-TOKEN': session.csrf } });
@@ -322,5 +336,6 @@ window.addEventListener('DOMContentLoaded', () => run(async () => {
     await loadProjects();
     $('projects').hidden = false;
     $('projects').open = !picker.options.length;
+    workspaceNav.init();
   }
 }));

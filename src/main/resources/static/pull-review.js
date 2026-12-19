@@ -52,6 +52,7 @@ function renderPullChanges(parent, origin, snapshot) {
         const open = add(row, 'button', label);
         open.type = 'button';
         open.onclick = () => {
+          workspaceNav.panel('filePanel');
           const picker = $('filePicker');
           picker.value = String(id);
           picker.dispatchEvent(new Event('change'));
