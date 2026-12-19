@@ -102,7 +102,11 @@ For an optional real network check with the test databases running, use `./mvnw 
 
 Paste [DocuMind PR #1](https://github.com/Sovietgeek/Documind-AI/pull/1) into the GitHub import field in a dedicated project. The server downloads the pull head from GitHub. It does not merge or execute the code. Reimport to refresh after a push.
 
-The review dashboard shows the entire imported snapshot. It does not compare against the base branch or read GitHub approvals. The PR link opens GitHub, while the commit link identifies the imported revision when GitHub supplies its SHA. Identical source content shares review history. Up to ten recent distinct GitHub origins appear per snapshot. Older imports made before origin tracking need a fresh import to display links.
+The **Changed sources** panel shows Java and Markdown files from the PR comparison. Search either side of a rename, inspect additions and deletions, and select an available file to open its imported contents. Removed files are visible as metadata. The GitHub comparison link uses the imported base and head commits. Review counts below the panel still describe the full snapshot. They do not represent GitHub approvals.
+
+DocuMind checks the archived commit against the PR head before requesting a three-dot comparison. It stores the base and merge-base IDs, counts and source-file metadata with the import job. It discards patch text. A changed head, missing commit, mismatched file count, unavailable API, more than 300 changed files or an API response over 4 MiB leaves full snapshot review available without a partial comparison. GitHub API requests use no credentials. Reimport to retry or refresh older snapshots.
+
+Identical source content shares review history. Up to ten recent distinct GitHub origins appear per snapshot. Each origin uses its most recent successful import.
 
 Select **Needs review**, **To correct**, **Fixed** or **Unresolved** to filter active pairs. Select the same tile again to clear it. Confirmed mismatches count as corrections until the source changes. Use **Inspect possible gaps** for unpaired routes without exact counterparts. Zero reviewed pairs does not guarantee documentation coverage.
 

@@ -108,6 +108,19 @@ async function verify(page) {
     assert.equal(await page.getAttribute('.originLinks a', 'href'), url);
     const commit = await page.getAttribute('.originLinks a + a', 'href');
     assert.match(commit, /\/commit\/[0-9a-f]{40}$/);
+    const changes = page.locator('.pullChanges').first();
+    assert.ok(await changes.isVisible(), await page.textContent('#reviewDashboard'));
+    const head = commit.split('/').pop();
+    assert.ok((await changes.locator('a').getAttribute('href')).endsWith('...' + head));
+    const search = changes.locator('input');
+    await search.fill('no-such-file-fixture');
+    assert.match(await changes.textContent(), /No changed sources/);
+    await search.fill('README.md');
+    await changes.getByRole('button', { name: 'README.md', exact: true }).click();
+    assert.equal(await page.locator('#filePicker option:checked').textContent(), 'README.md');
+    await page.waitForSelector('#snapshot:enabled');
+    assert.match(await page.textContent('#fileBody'), /DocuMind AI/);
+    await search.fill('');
     console.log('Verified imported PR head', commit);
   }
   await page.setViewportSize({ width: 360, height: 800 });

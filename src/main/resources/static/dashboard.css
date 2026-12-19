@@ -86,3 +86,22 @@ main > details[open] > summary { padding-bottom: 12px; margin-bottom: 12px; bord
 .reviewMetrics button:hover, .reviewMetrics button[aria-pressed=true] { background: #174c40; color: white; }
 #reviewDashboard > button { font-size: 14px; white-space: normal; }
 @media(max-width: 950px) { .reviewMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+.pullChanges { background: white; border: 1px solid var(--line); border-radius: 14px; margin: 16px 0; padding: 16px; }
+.pullHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.pullHeading h4 { margin: 0; font-size: 18px; }
+.pullHeading a { font-size: 14px; color: var(--accent); }
+.pullChanges input { width: 100%; min-width: 0; padding: 10px; }
+.pullList { margin-top: 8px; max-height: 245px; overflow-y: auto; }
+.pullFile { display: grid; grid-template-columns: 82px minmax(0,1fr) auto; align-items: center; gap: 8px;
+  padding: 11px 4px; font-size: 13px; border-bottom: 1px solid var(--line); }
+.pullFile small { text-transform: uppercase; font-size: 10px; }
+.pullFile button { text-align: left; background: transparent; color: #125743; padding: 0;
+  font: 13px monospace; white-space: normal; overflow-wrap: anywhere; }
+.pullFile button:hover { text-decoration: underline; }
+.pullFile b { color: #176844; font-variant-numeric: tabular-nums; }
+.pullFile b + b { color: #a63a33; margin-left: 8px; }
+@media(max-width: 700px) {
+  .pullFile { grid-template-columns: 1fr auto; }
+  .pullFile > :nth-child(2) { grid-column: 1/-1; grid-row: 2; }
+}

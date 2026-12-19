@@ -26,13 +26,16 @@ public class ImportQueue {
     private final SourceService sources;
     private final SnapshotReader reader;
     private final GitHubSnapshot github;
+    private final PullComparison comparison;
     private final JdbcClient db;
     private final JobLeaseStore leases;
     private final ObjectMapper json;
     private final TransactionTemplate transaction;
 
     ImportQueue(ProjectService projects, SourceService sources, SnapshotReader reader, JdbcClient db,
-                JobLeaseStore leases, ObjectMapper json, PlatformTransactionManager manager, GitHubSnapshot github) {
+                JobLeaseStore leases, ObjectMapper json, PlatformTransactionManager manager,
+                GitHubSnapshot github, PullComparison comparison) {
+        this.comparison = comparison;
         this.github = github;
         this.projects = projects;
         this.sources = sources;
@@ -61,6 +64,7 @@ public class ImportQueue {
 
     private Status submit(long project, Payload input, GitHubSnapshot.Target target, String commit) {
         String payload = json.writeValueAsString(input);
+        var report = comparison.fetch(target, commit);
         return transaction.execute(tx -> {
             lock(project);
             int pending = db.sql("""
@@ -69,10 +73,11 @@ public class ImportQueue {
             if (pending > 0) throw new ApiException(HttpStatus.CONFLICT, ApiErrorCode.PROJECT_CHANGED,
                     "An import is already pending for this project.");
             db.sql("""
-                    INSERT INTO jobs(project_id,kind,dedupe_key,payload,github_repository,pull_number,commit_sha)
-                    VALUES (?,'SNAPSHOT',?,?,?,?,?)
+                    INSERT INTO jobs(project_id,kind,dedupe_key,payload,github_repository,pull_number,commit_sha,pull_comparison)
+                    VALUES (?,'SNAPSHOT',?,?,?,?,?,?)
                     """).params(project, UUID.randomUUID().toString(), payload,
-                    target == null ? null : target.repository(), target == null ? null : target.number(), commit).update();
+                    target == null ? null : target.repository(), target == null ? null : target.number(),
+                    commit, report == null ? null : json.writeValueAsString(report)).update();
             return latest(project);
         });
     }

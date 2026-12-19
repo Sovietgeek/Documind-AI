@@ -83,6 +83,7 @@ const driftDesk = (() => {
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
     }
+    if (pull) renderPullChanges(parent, origin, detail);
   }
 
   function dashboard(rows, gaps) {
@@ -129,7 +130,7 @@ const driftDesk = (() => {
       $('coverageCount').focus();
       $('coverage').scrollIntoView({ block: 'center' });
     };
-    const note = hasPull ? 'Full imported snapshot, not a changed-lines diff. ' : '';
+    const note = hasPull ? 'Review totals cover the full imported snapshot. ' : '';
     add(panel, 'p', note + (rows.length ? 'Counts reflect saved pairs only. Check unpaired routes separately.'
       : 'No checks yet. Pair a guide entry with a handler below to begin.'));
   }
