@@ -96,6 +96,16 @@ Limits are 10 MiB compressed, 5,000 archive entries, 500 selected files, 1 MiB p
 
 For an optional real network check with the test databases running, use `./mvnw -Dgithub.live=true -Dtest=AccountIntegrationTest#importsPublicDefaultBranchIntoPrivateProject test`. Normal CI uses local ZIP fixtures.
 
+## Review a public pull request
+
+Paste [DocuMind PR #1](https://github.com/Sovietgeek/Documind-AI/pull/1) into the GitHub import field in a dedicated project. The server downloads the pull head from GitHub. It does not merge or execute the code. Reimport to refresh after a push.
+
+The review dashboard shows the entire imported snapshot. It does not compare against the base branch or read GitHub approvals. The PR link opens GitHub, while the commit link identifies the imported revision when GitHub supplies its SHA. Identical source content shares review history. Up to ten recent distinct GitHub origins appear per snapshot. Older imports made before origin tracking need a fresh import to display links.
+
+Select **Needs review**, **To correct**, **Fixed** or **Unresolved** to filter active pairs. Select the same tile again to clear it. Confirmed mismatches count as corrections until the source changes. Use **Inspect possible gaps** for unpaired routes without exact counterparts. Zero reviewed pairs does not guarantee documentation coverage.
+
+Set `CHECK_PUBLIC_PR=1` when running the source explorer browser check to include a live public PR import.
+
 ## Review and export a route correction
 
 1. Import Atlas v1 in the accounts app and pair the registration guide with the Spring handler.

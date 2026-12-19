@@ -260,6 +260,29 @@ class AccountIntegrationTest {
 	}
 
 	@Test
+	void identicalSnapshotsKeepDistinctSuccessfulPullRequestsPrivate() throws Exception {
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		var other = registerAndLogin(UUID.randomUUID() + "@example.org");
+		long project = createProject(owner);
+		String base = "/api/v1/projects/" + project;
+		long revision = uploadSnapshot(owner, base, "GET /hello");
+		String path = base + "/revisions/" + revision;
+		for (int number : new int[]{1, 2, 1, 3}) {
+			db.sql("""
+					INSERT INTO jobs(project_id, kind, dedupe_key, payload, state, result_revision,
+					                 github_repository, pull_number, commit_sha)
+					VALUES (?, 'SNAPSHOT', ?, JSON_OBJECT(), ?, ?, 'team/demo', ?, ?)
+					""").params(project, UUID.randomUUID().toString(), number == 3 ? "FAILED" : "DONE",
+					revision, number, "a".repeat(40)).update();
+		}
+		mvc.perform(get(path).session(other)).andExpect(status().isNotFound());
+		var payload = mvc.perform(get(path).session(owner)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		java.util.List<Integer> numbers = JsonPath.read(payload, "$.origins[*].pullNumber");
+		org.assertj.core.api.Assertions.assertThat(numbers).containsExactly(1, 2);
+	}
+
+	@Test
 	void backgroundImportPublishesOnceAndClearsRawPayload() throws Exception {
 		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
 		var other = registerAndLogin(UUID.randomUUID() + "@example.org");

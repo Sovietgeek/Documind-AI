@@ -51,9 +51,18 @@ async function verify(page) {
   assert.match(await page.textContent('#coverageCount'), /2/);
   await page.click('#bindRoutes');
   await page.waitForSelector('[data-state="NEEDS_REVIEW"]');
+  const metric = state => page.locator('[data-filter="' + state + '"] strong').textContent();
+  assert.equal(await metric('NEEDS_REVIEW'), '1');
+  await page.click('[data-filter="FIXED"]');
+  assert.equal(await page.inputValue('#reviewFilter'), 'FIXED');
+  assert.equal(await page.locator('#findings article').count(), 0);
+  await page.click('[data-filter="FIXED"]');
+  assert.equal(await page.inputValue('#reviewFilter'), '');
   await page.fill('#findings input', 'Verified direct application path');
   await page.click('#findings button[value=CONFIRMED]');
   await page.waitForSelector('[data-state="CONFIRMED"]');
+  assert.equal(await metric('CONFIRMED'), '1');
+  assert.equal(await metric('NEEDS_REVIEW'), '0');
   await page.click('.draftButton');
   const exportButton = page.getByRole('button', { name: 'Download corrected Markdown' });
   await exportButton.waitFor({ timeout: 90000 });
@@ -70,6 +79,7 @@ async function verify(page) {
   await page.waitForSelector('[data-state="CONFIRMED"]');
   await upload('v2', 2);
   await page.waitForSelector('[data-state="FIXED"]');
+  assert.equal(await metric('FIXED'), '1');
   assert.match(await page.textContent('#reviewHistory'), /Verified direct application path/);
   await page.click('#findings button:first-of-type');
   await page.waitForSelector('#snapshot:enabled');
@@ -87,6 +97,19 @@ async function verify(page) {
   assert.equal(await exportButton.count(), 0);
   assert.equal(await page.locator('#bindRoutes').isVisible(), false);
   assert.equal(await page.locator('#findings input').count(), 0);
+  assert.match(await page.textContent('#reviewDashboard'), /HISTORICAL/);
+  await page.click('#reviewDashboard > button');
+  assert.equal(await page.locator('#coverage[open]').count(), 1);
+  if (process.env.CHECK_PUBLIC_PR === '1') {
+    const url = 'https://github.com/Sovietgeek/Documind-AI/pull/1';
+    await page.fill('#repository', url);
+    await page.click('#importGitHub button');
+    await page.getByRole('heading', { name: 'Pull request review' }).waitFor({ timeout: 60000 });
+    assert.equal(await page.getAttribute('.originLinks a', 'href'), url);
+    const commit = await page.getAttribute('.originLinks a + a', 'href');
+    assert.match(commit, /\/commit\/[0-9a-f]{40}$/);
+    console.log('Verified imported PR head', commit);
+  }
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);

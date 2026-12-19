@@ -20,34 +20,38 @@ import static com.documind.sources.SnapshotReader.invalid;
 
 @Component
 class GitHubSnapshot {
-    record Download(String release, List<SnapshotReader.Input> files) {}
+    record Target(String repository, Integer number) {
+        String ref() {
+            return number == null ? "HEAD" : "refs/pull/" + number + "/head";
+        }
+    }
+    record Download(String release, List<SnapshotReader.Input> files, String commit) {}
 
     private static final Pattern WEB_URL = Pattern.compile(
-            "https://github[.]com/([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/([a-zA-Z0-9_.-]{1,104})/?");
+            "https://github[.]com/([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/([a-zA-Z0-9_.-]{1,104})(?:/pull/([1-9][0-9]{0,8}))?/?");
     private static final int LIMIT = 10 * MIB;
 
-    static String repository(String url) {
+    static Target target(String url) {
         var match = WEB_URL.matcher(url.strip());
-        if (!match.matches()) throw invalid("Enter a public https://github.com/owner/repository URL.");
+        if (!match.matches()) throw invalid("Enter a public GitHub repository or pull request URL.");
         String name = match.group(2).replaceFirst("[.]git$", "");
         if (name.isEmpty() || name.length() > 100 || name.equals(".") || name.equals("..")) {
             throw invalid("Invalid GitHub repository name.");
         }
-        return match.group(1) + "/" + name;
+        return new Target(match.group(1) + "/" + name, match.group(3) == null ? null : Integer.valueOf(match.group(3)));
     }
 
-    Download fetch(String url) {
-        String repo = repository(url);
+    Download fetch(Target target) {
         try {
-            return unpack(repo, download(repo));
+            return unpack(target, download(target));
         } catch (IOException error) {
             throw new ApiException(HttpStatus.BAD_GATEWAY, ApiErrorCode.GITHUB_UNAVAILABLE,
                     "Could not read the GitHub snapshot. Retry later or upload source files.");
         }
     }
 
-    private byte[] download(String repo) throws IOException {
-        var uri = URI.create("https://codeload.github.com/" + repo + "/zip/HEAD");
+    private byte[] download(Target target) throws IOException {
+        var uri = URI.create("https://codeload.github.com/" + target.repository() + "/zip/" + target.ref());
         var connection = (HttpsURLConnection) uri.toURL().openConnection();
         connection.setInstanceFollowRedirects(false);
         connection.setConnectTimeout(5000);
@@ -68,7 +72,7 @@ class GitHubSnapshot {
         }
     }
 
-    Download unpack(String repo, byte[] archive) throws IOException {
+    Download unpack(Target target, byte[] archive) throws IOException {
         List<SnapshotReader.Input> files = new ArrayList<>();
         int remaining = LIMIT;
         try (var zip = ZipFile.builder().setSeekableByteChannel(new SeekableInMemoryByteChannel(archive)).get()) {
@@ -96,19 +100,22 @@ class GitHubSnapshot {
             }
         }
         if (files.isEmpty()) throw invalid("No Java or Markdown files found in the default branch.");
-        return new Download(release(repo, archive), files);
+        String sha = commit(archive);
+        String suffix = target.number() == null ? "" : "#" + target.number();
+        suffix += "@" + (sha == null ? "HEAD" : sha.substring(0, 12));
+        String repo = target.repository();
+        return new Download(repo.substring(0, Math.min(80 - suffix.length(), repo.length())) + suffix, files, sha);
     }
 
-    private String release(String repo, byte[] archive) {
+    private String commit(byte[] archive) {
         // GitHub git-archive ZIPs normally end with the 40-character commit comment.
         int end = archive.length - 62;
-        String ref = "HEAD";
         if (end >= 0 && archive[end] == 'P' && archive[end + 1] == 'K'
                 && archive[end + 2] == 5 && archive[end + 3] == 6
                 && archive[end + 20] == 40 && archive[end + 21] == 0) {
             String sha = new String(archive, end + 22, 40, StandardCharsets.US_ASCII);
-            if (sha.matches("[0-9a-f]{40}")) ref = sha.substring(0, 12);
+            if (sha.matches("[0-9a-f]{40}")) return sha;
         }
-        return repo.substring(0, Math.min(67, repo.length())) + "@" + ref;
+        return null;
     }
 }

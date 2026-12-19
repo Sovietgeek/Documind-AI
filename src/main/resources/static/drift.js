@@ -64,7 +64,74 @@ const driftDesk = (() => {
     if (!findings.children.length) {
       add(findings, 'p', rows.length ? 'No checks in this filter.' : 'No active pairs for this snapshot.');
     }
-    coverage(rows);
+    const gaps = coverage(rows);
+    dashboard(rows, gaps);
+  }
+
+  function originLinks(parent, origin) {
+    const base = 'https://github.com/' + origin.repository;
+    const line = add(parent, 'div', '');
+    line.className = 'originLinks';
+    const pull = origin.pullNumber;
+    const link = add(line, 'a', origin.repository + (pull ? ' #' + pull : ''));
+    link.href = base + (pull ? '/pull/' + pull : '');
+    if (origin.commitSha) {
+      const commit = add(line, 'a', origin.commitSha.slice(0, 12));
+      commit.href = base + '/commit/' + origin.commitSha;
+    }
+    for (const anchor of line.querySelectorAll('a')) {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+  }
+
+  function dashboard(rows, gaps) {
+    const panel = $('reviewDashboard');
+    panel.replaceChildren();
+    const origins = detail.origins || [];
+    const hasPull = origins.some(origin => origin.pullNumber);
+    add(panel, 'small', (latest ? 'CURRENT' : 'HISTORICAL') + ' · SNAPSHOT #' + revision);
+    add(panel, 'h3', hasPull ? 'Pull request review' : 'Snapshot review');
+    if (origins.length) {
+      originLinks(panel, origins[0]);
+      if (origins.length > 1) {
+        const more = add(panel, 'details', '');
+        add(more, 'summary', 'Other recent imports with identical sources');
+        for (const origin of origins.slice(1)) originLinks(more, origin);
+      }
+    }
+    const handlers = detail.routes.filter(route => route.kind === 'CODE' && !route.issue).length;
+    const skipped = detail.files.filter(file => file.issue).length;
+    add(panel, 'p', detail.files.length + ' files · ' + handlers + ' handlers · ' + rows.length +
+      ' pairs · ' + skipped + ' skipped files');
+    const grid = add(panel, 'div', '');
+    grid.className = 'reviewMetrics';
+    for (const [state, title] of [['NEEDS_REVIEW', 'Needs review'], ['CONFIRMED', 'To correct'],
+        ['FIXED', 'Fixed'], ['UNKNOWN', 'Unresolved']]) {
+      const button = add(grid, 'button', '');
+      button.type = 'button';
+      button.dataset.filter = state;
+      button.setAttribute('aria-pressed', String($('reviewFilter').value === state));
+      add(button, 'strong', rows.filter(row => row.state === state).length);
+      add(button, 'span', title);
+      button.onclick = () => {
+        const filter = $('reviewFilter');
+        filter.value = filter.value === state ? '' : state;
+        render();
+        filter.focus();
+        filter.scrollIntoView({ block: 'center' });
+      };
+    }
+    const inspect = add(panel, 'button', 'Inspect possible gaps · ' + gaps);
+    inspect.type = 'button';
+    inspect.onclick = () => {
+      $('coverage').open = true;
+      $('coverageCount').focus();
+      $('coverage').scrollIntoView({ block: 'center' });
+    };
+    const note = hasPull ? 'Full imported snapshot, not a changed-lines diff. ' : '';
+    add(panel, 'p', note + (rows.length ? 'Counts reflect saved pairs only. Check unpaired routes separately.'
+      : 'No checks yet. Pair a guide entry with a handler below to begin.'));
   }
 
   function downloadCorrection(result) {
@@ -180,6 +247,7 @@ const driftDesk = (() => {
       const label = route.kind === 'CODE' ? 'Possibly undocumented' : 'Possibly outdated';
       add(list, 'p', label + ' · ' + routeName(route) + ' · ' + locationLabel(route));
     }
+    return gaps.length;
   }
 
   $('bindRoutes').onclick = () => {

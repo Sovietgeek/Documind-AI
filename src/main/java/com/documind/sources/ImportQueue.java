@@ -49,16 +49,17 @@ public class ImportQueue {
         if (release.isBlank() || release.length() > 80 || release.codePoints().anyMatch(Character::isISOControl)) {
             throw SnapshotReader.invalid("Enter a release label of 1 to 80 characters.");
         }
-        return submit(project, new Payload(release.strip(), reader.capture(files)));
+        return submit(project, new Payload(release.strip(), reader.capture(files)), null, null);
     }
 
     Status enqueueGitHub(long project, String repository) {
         projects.get(project);
-        var snapshot = github.fetch(repository);
-        return submit(project, new Payload(snapshot.release(), snapshot.files()));
+        var target = GitHubSnapshot.target(repository);
+        var snapshot = github.fetch(target);
+        return submit(project, new Payload(snapshot.release(), snapshot.files()), target, snapshot.commit());
     }
 
-    private Status submit(long project, Payload input) {
+    private Status submit(long project, Payload input, GitHubSnapshot.Target target, String commit) {
         String payload = json.writeValueAsString(input);
         return transaction.execute(tx -> {
             lock(project);
@@ -67,8 +68,11 @@ public class ImportQueue {
                     """).param(project).query(Integer.class).single();
             if (pending > 0) throw new ApiException(HttpStatus.CONFLICT, ApiErrorCode.PROJECT_CHANGED,
                     "An import is already pending for this project.");
-            db.sql("INSERT INTO jobs(project_id,kind,dedupe_key,payload) VALUES (?,'SNAPSHOT',?,?)")
-                    .params(project, UUID.randomUUID().toString(), payload).update();
+            db.sql("""
+                    INSERT INTO jobs(project_id,kind,dedupe_key,payload,github_repository,pull_number,commit_sha)
+                    VALUES (?,'SNAPSHOT',?,?,?,?,?)
+                    """).params(project, UUID.randomUUID().toString(), payload,
+                    target == null ? null : target.repository(), target == null ? null : target.number(), commit).update();
             return latest(project);
         });
     }
