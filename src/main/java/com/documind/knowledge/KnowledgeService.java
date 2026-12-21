@@ -12,13 +12,15 @@ import java.util.*;
 
 @Service
 public class KnowledgeService {
-    public record Question(String question, Long revision, List<Long> documents) {}
+    public record Question(String question, Long revision, List<Long> documents, UUID threadId, Integer afterTurn) {}
     public record Difference(Passage guide, Passage code, String reviewState) {}
     public record Ranking(String location, Integer lexicalRank, Integer vectorRank, int fusedRank) {}
     public record Answer(String question, Long revision, List<Long> documents, String mode, String outcome,
                          boolean partial, List<EvidenceAnswer.Claim> claims, List<HybridSearch.Hit> hits,
-                         List<Difference> differences, List<Ranking> ranking) {}
+                         List<Difference> differences, List<Ranking> ranking,
+                         UUID threadId, Integer turnNumber, String resolvedQuestion) {}
 
+    private final ConversationMemory memory;
     private final KnowledgeCorpus corpus;
     private final ProjectService projects;
     private final EmbeddingService embeddings;
@@ -29,10 +31,11 @@ public class KnowledgeService {
     private final ObjectMapper json;
     private final org.springframework.transaction.support.TransactionTemplate writes;
 
-    KnowledgeService(KnowledgeCorpus corpus, ProjectService projects, EmbeddingService embeddings,
+    KnowledgeService(ConversationMemory memory, KnowledgeCorpus corpus, ProjectService projects, EmbeddingService embeddings,
                      ProjectModel model, TokenCounter counter, ChatProperties settings,
                      JdbcClient db, ObjectMapper json, org.springframework.transaction.PlatformTransactionManager manager) {
         this.writes = new org.springframework.transaction.support.TransactionTemplate(manager);
+        this.memory = memory;
         this.corpus = corpus;
         this.projects = projects;
         this.embeddings = embeddings;
@@ -47,9 +50,10 @@ public class KnowledgeService {
         if (request.question() == null || request.question().isBlank() || request.question().length() > 600) {
             throw KnowledgeCorpus.invalid("Use a question of 1 to 600 characters.");
         }
-        String question = request.question().strip();
         List<Long> documents = request.documents() == null ? List.of() : request.documents();
         var selection = corpus.load(project, request.revision(), documents);
+        var turn = memory.prepare(project, request, documents);
+        String question = turn.query();
         var scores = embeddings.provider().equals("local") ? Optional.<Map<String, Double>>empty()
                 : model.bounded(() -> similarities(question, selection));
         var ranked = HybridSearch.search(question, selection.passages(), scores.orElse(Map.of()));
@@ -89,9 +93,15 @@ public class KnowledgeService {
                 }
             }
         }
-        var response = new Answer(question, request.revision(), documents, mode, outcome,
-                selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace);
-        writes.executeWithoutResult(tx -> store(project, response));
+        var response = new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
+                selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace,
+                turn.threadId(), turn.number(), question);
+        // Two tabs can submit against the same turn. The unique index decides which write wins.
+        try {
+            writes.executeWithoutResult(tx -> store(project, response));
+        } catch (org.springframework.dao.DuplicateKeyException conflict) {
+            throw ConversationMemory.changed();
+        }
         return response;
     }
 
@@ -104,10 +114,12 @@ public class KnowledgeService {
         db.sql("SELECT id FROM projects WHERE id = ? FOR SHARE").param(project)
                 .query(Long.class).optional().orElseThrow(() -> KnowledgeCorpus.invalid("Project was removed."));
         db.sql("""
-                INSERT INTO project_answers(project_id, revision_id, question, document_ids, response_json)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO project_answers(project_id, revision_id, question, document_ids, response_json,
+                                            thread_id, turn_number)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """).params(project, response.revision(), response.question(), json.writeValueAsString(response.documents()),
-                        json.writeValueAsString(response)).update();
+                        json.writeValueAsString(response), Objects.toString(response.threadId(), null),
+                        response.turnNumber()).update();
     }
 
     private List<Difference> differences(Long revision, List<HybridSearch.Hit> hits, List<Passage> passages) {

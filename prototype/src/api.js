@@ -119,6 +119,16 @@ export async function personalProject() {
     (await request("/projects", { body: { name } }))
   );
 }
-export const historyFor = (id) => request("/projects/" + id + "/questions");
-export const askPdfs = (id, question, documents) =>
-  request("/projects/" + id + "/questions", { body: { question, documents } });
+export const threadsFor = (id) => request("/projects/" + id + "/threads");
+export const threadFor = (id, thread) =>
+  request("/projects/" + id + "/threads/" + thread);
+
+export const askPdfs = (id, question, documents, previous) =>
+  request("/projects/" + id + "/questions", {
+    body: {
+      question,
+      documents,
+      threadId: previous?.threadId,
+      afterTurn: previous?.turnNumber,
+    },
+  });

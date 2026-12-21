@@ -26,7 +26,8 @@ import {
   original,
   personalProject,
   askPdfs,
-  historyFor,
+  threadsFor,
+  threadFor,
   logout,
   SessionExpired,
 } from "./api";
@@ -44,6 +45,13 @@ function SourceAnswer({ answer, documents, preview }) {
   return (
     <div className="turn">
       <div className="question">{answer.question}</div>
+      {answer.resolvedQuestion &&
+        answer.resolvedQuestion !== answer.question && (
+          <details className="warning">
+            <summary>Question used for search</summary>
+            {answer.resolvedQuestion}
+          </details>
+        )}
       <div className="author">
         <img src="/logo.svg" width="25" alt="" />
         DocuMind
@@ -122,8 +130,7 @@ export default function Workspace({ email, exit, theme }) {
       setDocuments(docs);
       select(docs.slice(0, 6).map((d) => d.id));
       project.current = await personalProject();
-      const previous = await historyFor(project.current.id);
-      setHistory(previous.filter((a) => !a.revision && a.documents.length));
+      setHistory(await threadsFor(project.current.id));
     });
   }
   useEffect(load, []);
@@ -160,21 +167,56 @@ export default function Workspace({ email, exit, theme }) {
         setError("Saved. Indexing failed for this PDF.");
     });
   }
+  // A conversation has a fixed set of sources. Reordering PDFs keeps the same context.
+  const last = turns.at(-1);
+  const changed =
+    last &&
+    (selected.length !== last.documents.length ||
+      selected.some((id) => !last.documents.includes(id)));
+  async function resume(item) {
+    await run("Opening chat…", async () => {
+      const saved = await threadFor(project.current.id, item.threadId);
+      navigate("Chat");
+      setTurns(saved);
+      select(saved.at(-1).documents);
+    });
+  }
   function ask() {
     if (busy || !question.trim()) return;
     if (!documents.length) return fileInput.current.click();
     if (!selected.length) return show(true);
     const text = question.trim();
     run("Searching your documents…", async () => {
-      // Only selected IDs go to the server. The server checks ownership again.
-      const result = await askPdfs(project.current.id, text, selected);
-      setHistory((items) => [result, ...items].slice(0, 10));
-      setTurns((items) => [...items, result]);
+      const previous = changed ? null : last;
+      const result = await askPdfs(
+        project.current.id,
+        text,
+        selected,
+        previous,
+      );
+      const summary = {
+        threadId: result.threadId,
+        title: previous
+          ? (history.find((item) => item.threadId === result.threadId)?.title ??
+            turns[0].question)
+          : text,
+        turns: result.turnNumber,
+      };
+      setHistory((items) =>
+        [
+          summary,
+          ...items.filter((item) => item.threadId !== result.threadId),
+        ].slice(0, 20),
+      );
+      setTurns(previous ? [...turns, result] : [result]);
       navigate("Chat");
     });
   }
   const toolbar = (
     <div className="composer">
+      {changed && (
+        <small>Different PDFs selected. Sending starts a new chat.</small>
+      )}
       <textarea
         ref={composer}
         maxLength="600"
@@ -182,9 +224,11 @@ export default function Workspace({ email, exit, theme }) {
         value={question}
         onChange={(e) => type(e.target.value)}
         placeholder={
-          documents.length
-            ? "Ask anything about your documents…"
-            : "Upload a PDF to ask your first question"
+          last && !changed
+            ? "Ask a follow-up…"
+            : documents.length
+              ? "Ask anything about your documents…"
+              : "Upload a PDF to ask your first question"
         }
         disabled={!!busy}
         onKeyDown={(e) => {
@@ -307,20 +351,16 @@ export default function Workspace({ email, exit, theme }) {
             </button>
           ))}
         </nav>
-        <div className="label">Recent questions</div>
+        <div className="label">Recent chats</div>
         <div className="history">
-          {history.map((item, i) => (
+          {history.map((item) => (
             <button
-              key={i}
+              key={item.threadId}
               disabled={!!busy}
-              onClick={() => {
-                navigate("Chat");
-                setTurns([item]);
-                select(item.documents);
-              }}
+              onClick={() => resume(item)}
             >
               <MessageSquare />
-              <span>{item.question}</span>
+              <span>{item.title}</span>
             </button>
           ))}
         </div>

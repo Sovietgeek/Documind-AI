@@ -53,14 +53,76 @@ async function check() {
     await page.locator(".cite").first().click();
     await page.waitForSelector(".paper canvas");
     await click("Close preview");
+    assert.equal(result.turnNumber, 1);
+    // Resume from MySQL so the browser cannot supply hidden in-memory context.
+    await page.reload();
+    await page.locator(".history button").first().click();
+    await page.waitForSelector(".turn .question");
+    const followUp = "Which database stores it?";
+    await page.fill("textarea", followUp);
+    const reply = page.waitForResponse(
+      (r) => r.url().endsWith("/questions") && r.request().method() === "POST",
+      { timeout: 180000 },
+    );
+    await click("Send question");
+    const response = await reply;
+    const second = await response.json();
+    console.log(
+      "Follow-up",
+      second.resolvedQuestion,
+      second.outcome,
+      second.claims,
+    );
+    assert.equal(second.threadId, result.threadId);
+    assert.equal(second.turnNumber, 2);
+    assert.equal(second.question, followUp);
+    assert.match(second.resolvedQuestion, /text/i);
+    assert.equal(second.outcome, "ANSWERED");
+    assert.match(second.claims[0].text, /mysql/i);
+    assert.ok(second.hits[second.claims[0].citation - 1].source.pageNumber > 0);
+
+    // Simulate a stale tab and an attempt to replace the source set.
+    const headers = {
+      "X-CSRF-TOKEN": await response.request().headerValue("x-csrf-token"),
+    };
+    const data = response.request().postDataJSON();
+    const retry = (changes) =>
+      page.request.post(response.url(), {
+        headers,
+        data: { ...data, ...changes },
+      });
+    assert.equal((await retry({})).status(), 409);
+    assert.equal(
+      (
+        await retry({ afterTurn: 2, documents: result.documents.slice(0, 1) })
+      ).status(),
+      400,
+    );
+    const threadUrl = response
+      .url()
+      .replace("/questions", "/threads/" + result.threadId);
     await page.reload();
     await page.waitForSelector(".connected.dark .history button");
     await page.locator(".history button").first().click();
     await page.waitForSelector(".cite");
+    assert.equal(await page.locator(".history button").count(), 1);
+    assert.deepEqual(await page.locator(".turn .question").allTextContents(), [
+      result.question,
+      followUp,
+    ]);
+    await page.click(".scope");
+    await page.locator(".modal input[type=checkbox]").last().uncheck();
+    await click("Done");
+    await page
+      .getByText("Different PDFs selected.", { exact: false })
+      .waitFor();
+    await click("New chat");
+    assert.equal(await page.locator(".turn").count(), 0);
     await click("Sign out");
     await page.waitForSelector("#email");
     await signIn(randomUUID() + "@example.org", true);
     assert.equal(await page.locator(".filename").count(), 0);
+    assert.equal((await page.request.get(threadUrl)).status(), 404);
     assert.equal(await page.locator(".history button").count(), 0);
     assert.equal(
       (

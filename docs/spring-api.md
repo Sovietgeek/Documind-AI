@@ -102,6 +102,14 @@ Returns the current owner's PDF with caching disabled. Missing or inaccessible I
 
 `GET /api/v1/projects/{project}/questions`
 
+### com.documind.knowledge.KnowledgeController.threads(long)
+
+`GET /api/v1/projects/{project}/threads`
+
+### com.documind.knowledge.KnowledgeController.thread(long, UUID)
+
+`GET /api/v1/projects/{project}/threads/{thread}`
+
 ### com.documind.knowledge.KnowledgeController.draft(long, long)
 
 `POST /api/v1/projects/{project}/drift/checks/{check}/draft`
