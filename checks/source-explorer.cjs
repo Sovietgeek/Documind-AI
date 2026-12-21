@@ -124,7 +124,7 @@ async function verify(page) {
   await page.click('#findings button[value=DISMISSED]');
   await page.waitForSelector('[data-state="DISMISSED"]');
   await quality('0%');
-  assert.match(await page.textContent('#qualityReviews'), /1 dismissed/);
+  assert.match(await page.textContent('#qualityReviews'), /Dismissed 1/);
   await page.selectOption('#revision', { index: 2 });
   await preview('/api/users/register');
   await page.click('[data-panel="driftDesk"]');
@@ -135,7 +135,7 @@ async function verify(page) {
   assert.equal(await page.locator('#findings input').count(), 0);
   assert.match(await page.textContent('#reviewDashboard'), /HISTORICAL/);
   await quality('0%');
-  assert.match(await page.textContent('#qualityReviews'), /1 confirmed/);
+  assert.match(await page.textContent('#qualityReviews'), /Confirmed 1/);
   await page.locator('#qualityPanel').screenshot({path:'target/quality-report.png'});
   await page.setViewportSize({ width: 360, height: 800 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

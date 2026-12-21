@@ -65,9 +65,11 @@ const qualityDesk = (() => {
     meter('Endpoints documented', report.endpoints);
     meter('Guide routes found in code', report.guideRoutes);
     const r = report.reviews;
-    $('qualityReviews').textContent = r.pairs + ' active pairs · ' + r.confirmed +
-      ' confirmed mismatches · ' + r.pending + ' pending · ' + r.unresolved +
-      ' unresolved · ' + r.dismissed + ' dismissed · ' + r.fixed + ' fixed · ' + r.matched + ' matched';
+    $('qualityReviews').textContent = [
+      'Active pairs ' + r.pairs, 'Confirmed ' + r.confirmed, 'Pending ' + r.pending,
+      'Unresolved ' + r.unresolved, 'Dismissed ' + r.dismissed, 'Fixed ' + r.fixed,
+      'Matched ' + r.matched
+    ].join(' · ');
     const issues = $('qualityIssues');
     issues.hidden = !partial;
     const list = issues.querySelector('ul');

@@ -15,7 +15,7 @@ jobs:
           cache: maven
       - name: Validate workspace scripts and browser checks
         run: |
-          for script in src/main/resources/static/*.js checks/*.cjs; do
+          for script in src/main/resources/static/*.js railway/src/main/resources/static/*.js checks/*.cjs; do
             node --check "$script"
           done
       - name: Test browser retrieval fixtures
@@ -28,6 +28,16 @@ jobs:
       - run: docker compose up -d --wait
       - run: sh mvnw -B clean verify
       - run: docker build -t documind:ci .
+      - name: Verify lightweight Spring API
+        run: |
+          sh mvnw -B -f railway/pom.xml clean package
+          cp railway/Dockerfile railway/target/
+          docker build -t documind-review:ci railway/target
+          docker run -d --memory=512m --cpus=1 -e PORT=8093 -p 127.0.0.1:8093:8093 documind-review:ci
+          curl -fsS --retry 20 --retry-delay 2 --retry-connrefused --retry-all-errors http://127.0.0.1:8093/health | grep -qx UP
+          curl -fsS --data-urlencode 'controller=@RestController class A { @GetMapping("/items") void list() {} }' \
+            --data-urlencode 'guide=GET /items' http://127.0.0.1:8093/review |
+            jq -e '.handlers[0].path == "/items" and .claims[0].verb == "GET"'
       - if: always()
         run: docker compose down
 

@@ -14,6 +14,10 @@ The public walkthrough uses fictional snapshots and runs entirely in the browser
 
 [90-second demo, interview questions and release checks](docs/blueprint/M8-release.md) · [Latest Atlas evaluation](docs/blueprint/M8-evaluation.md)
 
+## Lightweight Railway service
+
+[Run the Spring route checker](railway/README.md) to compare a pasted controller and guide without a database. The Java service shares the same route extractor as the accounts application.
+
 ## Follow one change
 
 |Release|Evidence|Review|
