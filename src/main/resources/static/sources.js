@@ -107,6 +107,7 @@ const sourceExplorer = (() => {
     choices('guide', 'GUIDE', 'No explicit guide routes');
     choices('code', 'CODE', 'No supported handlers');
     await driftDesk.load(projectUrl, revision.value, revision.selectedIndex === 0, detail, locationLabel, preview);
+    qualityDesk.bind(revisionUrl(), revision.value, preview);
     $('revisionView').hidden = false;
   }
 

@@ -108,7 +108,7 @@ DocuMind checks the archived commit against the PR head before requesting a thre
 
 Identical source content shares review history. Up to ten recent distinct GitHub origins appear per snapshot. Each origin uses its most recent successful import.
 
-Select **Needs review**, **To correct**, **Fixed** or **Unresolved** to filter active pairs. Select the same tile again to clear it. Confirmed mismatches count as corrections until the source changes. Use **Inspect possible gaps** for unpaired routes without exact counterparts. Zero reviewed pairs does not guarantee documentation coverage.
+Select **Needs review**, **To correct**, **Fixed** or **Unresolved** to filter active pairs. Select the same tile again to clear it. Confirmed mismatches count as corrections until the source changes. Open **Quality** to find unmatched routes across the revision. Zero reviewed pairs does not guarantee documentation coverage.
 
 Set `CHECK_PUBLIC_PR=1` when running the source explorer browser check to include a live public PR import.
 
@@ -129,6 +129,7 @@ Run `node checks/source-explorer.cjs` with Playwright and the local accounts sta
 Use **Overview** to create or switch projects. Open **API review** to import a snapshot. The revision selector changes the evidence, metrics and decisions together.
 
 - **Evidence** shows the Markdown and Spring source side by side. Select both entries, then save the pair on the current revision.
+- **Quality** compares distinct HTTP method and case-sensitive path pairs. For example, if two of four Spring routes match two of three documented routes, coverage is 50% from code and 66.7% from the guide. Scan issues or an empty denominator give N/A. Filter unmatched routes, inspect the source lines or download JSON. A reviewer can accept a gateway alias without changing the literal match rate.
 - **Decisions** shows findings, proposed corrections and history. Select a metric to filter this view. **Inspect lines** returns to the original pair.
 - **Files** loads the selected source on demand. A changed-file link opens its imported text here.
 

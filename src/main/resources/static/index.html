@@ -8,12 +8,14 @@
 <link rel="stylesheet" href="/dashboard.css">
 <link rel="stylesheet" href="/review-workspace.css">
 <link rel="stylesheet" href="/evaluation.css">
+<link rel="stylesheet" href="/quality.css">
 <script defer src="/workspace.js"></script>
 <script defer src="/navigation.js"></script>
 <script defer src="/evaluation.js"></script>
 <script defer src="/operations.js"></script>
 <script defer src="/pull-review.js"></script>
 <script defer src="/drift.js"></script>
+<script defer src="/quality.js"></script>
 <script defer src="/knowledge.js"></script>
 <script defer src="/sources.js"></script>
 </head>
@@ -91,9 +93,32 @@
       <div id="reviewNav" role="group" aria-label="Review views">
         <button data-panel="evidencePanel">Evidence</button>
         <button data-panel="driftDesk">Decisions</button>
+        <button data-panel="qualityPanel">Quality</button>
         <button data-panel="filePanel">Files</button>
       </div>
       <div id="sourceReport" role="status"></div>
+      <div id="qualityPanel" hidden>
+        <div class="qualityHeading">
+          <div><small id="qualityRevision"></small><h3>Documentation quality</h3></div>
+          <button id="exportQuality" hidden>Download JSON</button>
+        </div>
+        <p id="qualityScope" role="status"></p>
+        <div id="qualityResults" hidden>
+          <div id="qualityMeters"></div>
+          <div id="qualityReviews"></div>
+          <details id="qualityIssues" hidden><summary>Scan issues</summary><ul></ul></details>
+          <div class="qualityHeading">
+            <h4 id="gapTotal">Unmatched routes</h4>
+            <select id="qualityFilter" aria-label="Filter unmatched routes">
+              <option value="">All unmatched routes</option>
+              <option value="CODE">Missing from guide</option>
+              <option value="GUIDE">Possibly outdated</option>
+            </select>
+          </div>
+          <div id="qualityGaps"></div>
+          <p>Matches require the same HTTP method and literal path. Duplicate routes count once. Check aliases and path templates before changing a guide. Pairing or dismissing a finding does not change coverage.</p>
+        </div>
+      </div>
       <div id="filePanel">
       <label for="filePicker">Inspect a file</label>
       <select id="filePicker"></select>
@@ -122,7 +147,6 @@
           <option value="MATCHED">Matched</option>
         </select>
         <div id="findings"></div>
-        <details id="coverage"><summary id="coverageCount"></summary><div id="gaps"></div></details>
         <details><summary>Check and decision history</summary><ol id="reviewHistory"></ol></details>
       </div>
     </div>

@@ -150,6 +150,9 @@ class AccountIntegrationTest {
 		String drift = base + "/drift";
 		String code = "@RestController class A { @PostMapping(\"/new\") void add() {} }";
 		long rev = uploadSnapshot(owner, base, "# Add\nPOST /old", code);
+		String quality = base + "/revisions/" + rev + "/quality";
+		mvc.perform(get(quality).session(other)).andExpect(status().isNotFound());
+		mvc.perform(get(quality)).andExpect(status().is3xxRedirection());
 		var ids = db.sql("""
 				SELECT e.id FROM route_evidence e JOIN source_files f ON e.file_id = f.id
 				WHERE f.revision_id = ? ORDER BY e.kind DESC
@@ -178,6 +181,10 @@ class AccountIntegrationTest {
 		String body = "{\"revision\":%d,\"decision\":\"CONFIRMED\",\"reason\":\"Direct call\"}".formatted(rev);
 		projectPost(other, review, body).andExpect(status().isNotFound());
 		projectPost(owner, review, body).andExpect(status().isOk());
+		var report = mvc.perform(get(quality).session(owner)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(report, "$.reviews.confirmed")).isOne();
+		org.assertj.core.api.Assertions.assertThat(JsonPath.<Integer>read(report, "$.endpoints.matched")).isZero();
 		projectPost(owner, draft, "{}").andExpect(status().isOk())
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.edit.markdown").value("# Add\nPOST /new"));
 		projectPost(owner, review, body).andExpect(status().isConflict());

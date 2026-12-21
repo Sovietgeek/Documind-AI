@@ -50,6 +50,12 @@ async function verify(page) {
     assert.ok(code.includes('12      @PostMapping'), code);
   }
 
+  async function quality(expected) {
+    await page.click('#reviewDashboard > button');
+    await page.waitForSelector('#qualityResults:visible');
+    assert.deepEqual(await page.locator('#qualityMeters strong').allTextContents(), [expected, expected]);
+  }
+
   await upload('v1', 1);
   await page.focus('[data-panel="evidencePanel"]');
   await page.keyboard.press('End');
@@ -59,7 +65,13 @@ async function verify(page) {
   await page.keyboard.press('Home');
   await page.waitForSelector('#evidencePanel:visible');
   await preview('/api/users/register');
-  assert.match(await page.textContent('#coverageCount'), /2/);
+  await quality('0%');
+  assert.equal(await page.locator('#qualityGaps > div').count(), 2);
+  await page.selectOption('#qualityFilter', 'CODE');
+  assert.equal(await page.locator('#qualityGaps > div').count(), 1);
+  await page.click('#qualityGaps button');
+  await page.waitForSelector('#evidencePanel:visible');
+  assert.match(await page.textContent('#codeBody'), /auth\/register/);
   await page.click('#bindRoutes');
   await page.waitForSelector('[data-state="NEEDS_REVIEW"]');
   const metric = state => page.locator('[data-filter="' + state + '"] strong').textContent();
@@ -73,6 +85,13 @@ async function verify(page) {
   await page.click('#findings button[value=CONFIRMED]');
   await page.waitForSelector('[data-state="CONFIRMED"]');
   assert.equal(await metric('CONFIRMED'), '1');
+  await quality('0%');
+  const [qualityFile] = await Promise.all([page.waitForEvent('download'), page.click('#exportQuality')]);
+  const saved = JSON.parse(await readFile(await qualityFile.path(), 'utf8'));
+  assert.equal(saved.reviews.confirmed, 1);
+  assert.equal(saved.gaps.length, 2);
+  assert.equal(saved.revision, Number(await page.inputValue('#revision')));
+  await page.click('[data-panel="driftDesk"]');
   assert.equal(await metric('NEEDS_REVIEW'), '0');
   await page.click('.draftButton');
   const exportButton = page.getByRole('button', { name: 'Download corrected Markdown' });
@@ -91,6 +110,9 @@ async function verify(page) {
   await upload('v2', 2);
   await page.waitForSelector('[data-state="FIXED"]');
   assert.equal(await metric('FIXED'), '1');
+  await quality('100%');
+  assert.equal(await page.locator('#qualityGaps > div').count(), 0);
+  await page.click('[data-panel="driftDesk"]');
   assert.match(await page.textContent('#reviewHistory'), /Verified direct application path/);
   await page.click('#findings button:first-of-type');
   await page.waitForSelector('#revision:enabled');
@@ -101,6 +123,8 @@ async function verify(page) {
   await page.fill('#findings input', 'Documented gateway alias');
   await page.click('#findings button[value=DISMISSED]');
   await page.waitForSelector('[data-state="DISMISSED"]');
+  await quality('0%');
+  assert.match(await page.textContent('#qualityReviews'), /1 dismissed/);
   await page.selectOption('#revision', { index: 2 });
   await preview('/api/users/register');
   await page.click('[data-panel="driftDesk"]');
@@ -110,8 +134,12 @@ async function verify(page) {
   assert.equal(await page.locator('#bindRoutes').isVisible(), false);
   assert.equal(await page.locator('#findings input').count(), 0);
   assert.match(await page.textContent('#reviewDashboard'), /HISTORICAL/);
-  await page.click('#reviewDashboard > button');
-  assert.equal(await page.locator('#coverage[open]').count(), 1);
+  await quality('0%');
+  assert.match(await page.textContent('#qualityReviews'), /1 confirmed/);
+  await page.locator('#qualityPanel').screenshot({path:'target/quality-report.png'});
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({ width: 1280, height: 800 });
   if (process.env.CHECK_PUBLIC_PR === '1') {
     await page.click('#toggleImport');
     const url = 'https://github.com/Sovietgeek/Documind-AI/pull/1';

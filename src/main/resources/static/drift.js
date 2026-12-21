@@ -67,8 +67,7 @@ const driftDesk = (() => {
     if (!findings.children.length) {
       add(findings, 'p', rows.length ? 'No checks in this filter.' : 'No active pairs for this snapshot.');
     }
-    const gaps = coverage(rows);
-    dashboard(rows, gaps);
+    dashboard(rows);
   }
 
   function originLinks(parent, origin) {
@@ -89,7 +88,7 @@ const driftDesk = (() => {
     if (pull) renderPullChanges(parent, origin, detail);
   }
 
-  function dashboard(rows, gaps) {
+  function dashboard(rows) {
     const panel = $('reviewDashboard');
     panel.replaceChildren();
     const origins = detail.origins || [];
@@ -128,13 +127,13 @@ const driftDesk = (() => {
         filter.scrollIntoView({ block: 'center' });
       };
     }
-    const inspect = add(panel, 'button', 'Inspect possible gaps · ' + gaps);
+    const inspect = add(panel, 'button', 'View quality report');
     inspect.type = 'button';
     inspect.onclick = () => {
-      workspaceNav.panel('driftDesk');
-      $('coverage').open = true;
-      $('coverageCount').focus();
-      $('coverage').scrollIntoView({ block: 'center' });
+      const quality = document.querySelector('[data-panel="qualityPanel"]');
+      quality.focus();
+      quality.click();
+      $('reviewNav').scrollIntoView({ block: 'start' });
     };
     const note = hasPull ? 'Review totals cover the full imported snapshot. ' : '';
     add(panel, 'p', note + (rows.length ? 'Counts reflect saved pairs only. Check unpaired routes separately.'
@@ -242,24 +241,6 @@ const driftDesk = (() => {
       const body = { decision: event.submitter.value, reason: reason.value.trim() };
       run(() => save('/checks/' + row.id + '/reviews', body));
     };
-  }
-
-  function coverage(rows) {
-    const paired = new Set(rows.flatMap(row => [row.guideId, row.codeId]));
-    const routes = detail.routes.filter(route => !route.issue);
-    const keys = new Set(routes.map(route => route.kind + ' ' + routeName(route)));
-    const gaps = routes.filter(route => !paired.has(route.id) &&
-      !keys.has((route.kind === 'CODE' ? 'GUIDE ' : 'CODE ') + routeName(route)));
-    const partial = detail.files.some(file => file.issue) || detail.routes.some(route => route.issue);
-    $('coverageCount').textContent = 'Possible coverage gaps · ' + gaps.length + (partial ? ' · incomplete scan' : '');
-    const list = $('gaps');
-    list.replaceChildren();
-    add(list, 'p', 'Unpaired routes without an exact counterpart. Check aliases and omitted files before drawing conclusions.');
-    for (const route of gaps) {
-      const label = route.kind === 'CODE' ? 'Possibly undocumented' : 'Possibly outdated';
-      add(list, 'p', label + ' · ' + routeName(route) + ' · ' + locationLabel(route));
-    }
-    return gaps.length;
   }
 
   $('bindRoutes').onclick = () => {

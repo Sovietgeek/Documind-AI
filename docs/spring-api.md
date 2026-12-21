@@ -165,3 +165,11 @@ Returns the three bundled synthetic Atlas runs in the accounts edition. No proje
 ### com.documind.sources.SourceController.file(long, long, long)
 
 `GET /api/v1/projects/{project}/revisions/{revision}/files/{file}`
+
+## QualityController
+
+### com.documind.drift.QualityController.quality(long, long)
+
+`GET /api/v1/projects/{project}/revisions/{revision}/quality`
+
+Returns literal route coverage, active review counts, unmatched source locations and scan issues for an owned snapshot.
