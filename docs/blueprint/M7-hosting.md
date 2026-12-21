@@ -47,6 +47,12 @@ REVIEW_HASH='REPLACE_WITH_BCRYPT_HASH'
 5. Check `sh deploy/vm.sh status`. With the actual HTTPS hostname, verify `curl -I https://HOST/api/v1/health` challenges anonymous clients and `curl -u reviewer https://HOST/api/v1/health` returns UP. Never disable certificate checks on a public host.
 6. Try Atlas v1 and v2, check a real model response, restart services and verify saved reviews. Keep encrypted off-machine backups of the database, uploads and vectors before updates. `sh deploy/vm.sh stop` stops services and retains volumes. Stopping containers does not release a cloud allocation.
 
+## Oracle Always Free sizing
+
+Run `node checks/oci.cjs` from the repository root with Docker Buildx. It checks registry manifests for Linux ARM64 and estimates a 31-day month for one A1 VM with 2 OCPUs, 12 GB RAM and a 50 GB boot disk. It cannot read account usage or reserve capacity.
+
+Before launching, check the home region, existing and month-to-date usage, boot and block volumes, and the [current free allowances](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm). The proposed VM leaves only 12 OCPU-hours and 72 GB-hours in a full month. Avoid overlapping instances. Use an Always Free eligible image and shape. Stop if any selected resource requires a paid upgrade, trial credits or an uncovered charge.
+
 ## What was verified
 
 The deployment overlay was resolved with Compose. Registry manifests listed linux/arm64 for the Java runtime, MySQL, Qdrant, Ollama and Caddy. GitHub Actions checks the merged port, volume and profile configuration with `node checks/vm.cjs`.
