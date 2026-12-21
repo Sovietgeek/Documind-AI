@@ -28,6 +28,31 @@ class AccountIntegrationTest {
 	@Autowired UserRepository users;
 	@Autowired DocumentRepository documents;
 	@Autowired ConversationRepository conversations;
+	@Autowired com.documind.storage.FileStorage storage;
+
+	@Test
+	void originalPdfIsPrivateAndUncached() throws Exception {
+		String email = UUID.randomUUID() + "@example.org";
+		var owner = registerAndLogin(email);
+		var visitor = registerAndLogin(UUID.randomUUID() + "@example.org");
+		byte[] bytes = "%PDF-1.7 fixture".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+		String key = storage.store(bytes);
+		try {
+			var document = documents.save(new Document(users.findByEmail(email).orElseThrow(),
+					"notes.pdf", key, "application/pdf", bytes.length, "b".repeat(64), 1));
+			String url = "/api/v1/documents/" + document.getId() + "/original";
+			mvc.perform(get(url)).andExpect(status().is3xxRedirection());
+			mvc.perform(get(url).session(visitor)).andExpect(status().isNotFound());
+			var response = mvc.perform(get(url).session(owner)).andExpect(status().isOk())
+					.andReturn().getResponse();
+			org.assertj.core.api.Assertions.assertThat(response.getContentAsByteArray()).isEqualTo(bytes);
+			org.assertj.core.api.Assertions.assertThat(response.getContentType()).isEqualTo("application/pdf");
+			org.assertj.core.api.Assertions.assertThat(response.getHeader("Cache-Control")).contains("no-store");
+		} finally {
+			// Database rollback does not remove uploaded files.
+			storage.delete(key);
+		}
+	}
 
 	@Test
 	void benchmarkRequiresLoginAndReturnsOnlyBundledCases() throws Exception {

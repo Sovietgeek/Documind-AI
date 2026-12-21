@@ -1,0 +1,93 @@
+.connected .profile span,
+.progress,
+.connected .welcome h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.connected .profile i {
+  flex-shrink: 0;
+}
+.connected .search {
+  padding: 0;
+}
+.connected .search button {
+  color: var(--ink);
+}
+.connected .welcome h1 {
+  max-width: 88%;
+}
+.progress,
+.empty,
+[role="alert"] {
+  padding: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.progress {
+  background: var(--tint);
+  color: var(--purple);
+}
+[role="alert"] {
+  background: #ffefe8;
+  color: #933b12;
+}
+.addFirst {
+  border: 1px dashed var(--purple);
+  width: 100%;
+  padding: 34px;
+  color: var(--purple);
+}
+.connected .filter {
+  margin: 22px 0;
+}
+.start .entry {
+  background: var(--soft);
+}
+.start .entry .primary {
+  margin-top: 16px;
+}
+.start.dark .sampleCard {
+  background: var(--bg);
+}
+.start.dark .sampleCard .question {
+  color: var(--ink);
+}
+.connected .answer {
+  white-space: pre-wrap;
+}
+.connected .file .date {
+  margin-right: 0;
+}
+.connected .answer,
+.connected .cite {
+  overflow-wrap: anywhere;
+}
+.connected .modal label {
+  word-break: break-word;
+}
+.connected .reader .bar {
+  margin-bottom: 0;
+}
+@media (max-width: 480px) {
+  .start header {
+    gap: 3px;
+    padding: 0 6px;
+  }
+  .start header button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .start .brand {
+    font-size: 15px;
+  }
+  .start .brand img {
+    width: 20px;
+  }
+  .start .primary {
+    padding: 8px;
+  }
+  .connected .workspace header {
+    gap: 5px;
+  }
+}

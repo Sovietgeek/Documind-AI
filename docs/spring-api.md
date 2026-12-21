@@ -46,6 +46,12 @@ Returns the three bundled synthetic Atlas runs in the accounts edition. No proje
 
 `GET /api/v1/documents/{id}`
 
+### com.documind.controller.DocumentController.original(Long)
+
+`GET /api/v1/documents/{id}/original`
+
+Returns the current owner's PDF with caching disabled. Missing or inaccessible IDs return 404.
+
 ### com.documind.controller.DocumentController.pages(Long, int, int)
 
 `GET /api/v1/documents/{id}/pages`

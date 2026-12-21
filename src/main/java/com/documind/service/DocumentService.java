@@ -208,10 +208,19 @@ public class DocumentService {
 
 	@Transactional(readOnly = true)
 	public DocumentResponse get(Long documentId) {
-		User owner = currentUserProvider.currentUser();
-		Document document = documentRepository.findByIdAndOwnerId(documentId, owner.getId())
+		return DocumentResponse.from(ownedDocument(documentId));
+	}
+
+	/** Read only the stored original. A browser supplies an ID, never a disk path. */
+	public byte[] originalPdf(Long documentId) {
+		return fileStorage.read(ownedDocument(documentId).getStorageKey());
+	}
+
+	private Document ownedDocument(Long documentId) {
+		// A missing document and another user's document both return 404.
+		long ownerId = currentUserProvider.currentUser().getId();
+		return documentRepository.findByIdAndOwnerId(documentId, ownerId)
 				.orElseThrow(() -> new DocumentNotFoundException(documentId));
-		return DocumentResponse.from(document);
 	}
 
 	@Transactional(readOnly = true)
