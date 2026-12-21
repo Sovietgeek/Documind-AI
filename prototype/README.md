@@ -32,3 +32,12 @@ To test locally, upload both bundled sample PDFs, select both and ask “Where i
 From the repository root with the accounts server and Vite running, run `node checks/account-workspace.cjs` with Playwright and Chromium installed. The test creates synthetic local users and uploads the two sample PDFs. It checks a real two-document answer, opens a citation, reloads the page, signs out, tests access from a different account and signs in again. Its inference assertion requires a running model.
 
 For a manual interview walkthrough, upload both PDFs from `samples/`, select both under **Sources**, then ask “Where is the extracted page text stored?” Open a citation and compare the highlighted evidence with the answer. Log out and back in to demonstrate persistence.
+
+## Compare PDFs
+
+Select two to six indexed PDFs and press Compare. Enter a shared term such as "annual leave" or leave the topic blank for an overview. Send, then select a page in either column to inspect the source. Press Compare again to run another comparison. Ordinary follow-ups still search the selected documents.
+
+- [PdfComparison](../src/main/java/com/documind/knowledge/PdfComparison.java) gives each PDF an equal token budget. A topic ranks passages within each file using hybrid search and requires word overlap. An overview takes excerpts in page order. The limit is 12 distinct excerpts per file, each 8 to 600 characters. This is a sample, so missing matches cannot prove absence.
+- Spring AI groups sentence IDs by subject. Java rejects invented IDs and repeated sources. Identical text is shown separately from possible paraphrases. Numbers and common English negations guard against some false equivalences. The model can still pair unrelated sentences. Exact and high-overlap clauses take precedence over conflicting model pairings. The model can suggest additional pairs from the remaining excerpts.
+- [Comparison.jsx](src/Comparison.jsx) renders original quotes with their stored one-based PDF pages. Highlights mark words missing from another excerpt. Differences in wording alone do not establish a policy conflict.
+- The browser test generates two policies with reversed page order. It verifies shared insurance terms, changed leave allowances, both page links, saved history and narrow-screen layout.

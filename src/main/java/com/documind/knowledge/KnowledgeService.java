@@ -12,14 +12,16 @@ import java.util.*;
 
 @Service
 public class KnowledgeService {
-    public record Question(String question, Long revision, List<Long> documents, UUID threadId, Integer afterTurn) {}
+    public record Question(String question, Long revision, List<Long> documents, UUID threadId, Integer afterTurn, Boolean compare) {}
     public record Difference(Passage guide, Passage code, String reviewState) {}
     public record Ranking(String location, Integer lexicalRank, Integer vectorRank, int fusedRank) {}
     public record Answer(String question, Long revision, List<Long> documents, String mode, String outcome,
                          boolean partial, List<EvidenceAnswer.Claim> claims, List<HybridSearch.Hit> hits,
                          List<Difference> differences, List<Ranking> ranking,
-                         UUID threadId, Integer turnNumber, String resolvedQuestion) {}
+                         UUID threadId, Integer turnNumber, String resolvedQuestion,
+                         PdfComparison.Result comparison) {}
 
+    private final PdfComparison comparison;
     private final ConversationMemory memory;
     private final KnowledgeCorpus corpus;
     private final ProjectService projects;
@@ -31,10 +33,11 @@ public class KnowledgeService {
     private final ObjectMapper json;
     private final org.springframework.transaction.support.TransactionTemplate writes;
 
-    KnowledgeService(ConversationMemory memory, KnowledgeCorpus corpus, ProjectService projects, EmbeddingService embeddings,
+    KnowledgeService(PdfComparison comparison, ConversationMemory memory, KnowledgeCorpus corpus, ProjectService projects, EmbeddingService embeddings,
                      ProjectModel model, TokenCounter counter, ChatProperties settings,
                      JdbcClient db, ObjectMapper json, org.springframework.transaction.PlatformTransactionManager manager) {
         this.writes = new org.springframework.transaction.support.TransactionTemplate(manager);
+        this.comparison = comparison;
         this.memory = memory;
         this.corpus = corpus;
         this.projects = projects;
@@ -51,11 +54,23 @@ public class KnowledgeService {
             throw KnowledgeCorpus.invalid("Use a question of 1 to 600 characters.");
         }
         List<Long> documents = request.documents() == null ? List.of() : request.documents();
+        boolean comparing = Boolean.TRUE.equals(request.compare());
+        if (comparing && (documents.size() < 2 || request.revision() != null)) {
+            throw KnowledgeCorpus.invalid("Choose at least two PDFs to compare.");
+        }
         var selection = corpus.load(project, request.revision(), documents);
         var turn = memory.prepare(project, request, documents);
         String question = turn.query();
         var scores = embeddings.provider().equals("local") ? Optional.<Map<String, Double>>empty()
                 : model.bounded(() -> similarities(question, selection));
+        String mode = scores.isPresent() ? "BM25 + vectors · RRF" : "BM25 only";
+        if (comparing) {
+            var result = comparison.compare(documents, selection.passages(), scores.orElse(Map.of()), question);
+            String status = result.rows().isEmpty() ? "INSUFFICIENT_EVIDENCE" : "COMPARED";
+            return save(project, new Answer(request.question().strip(), null, documents, mode, status,
+                    selection.partial(), List.of(), List.of(), List.of(), List.of(),
+                    turn.threadId(), turn.number(), question, result));
+        }
         var ranked = HybridSearch.search(question, selection.passages(), scores.orElse(Map.of()));
         var hits = ranked.stream().limit(5).toList();
         List<Ranking> trace = new ArrayList<>();
@@ -63,7 +78,6 @@ public class KnowledgeService {
             var hit = ranked.get(i);
             trace.add(new Ranking(hit.source().location(), hit.lexicalRank(), hit.vectorRank(), i + 1));
         }
-        String mode = scores.isPresent() ? "BM25 + vectors · RRF" : "BM25 only";
         var context = EvidenceAnswer.build(hits, question, counter, settings.maxContextTokens());
         List<EvidenceAnswer.Claim> claims = List.of();
         String outcome = "INSUFFICIENT_EVIDENCE";
@@ -95,7 +109,11 @@ public class KnowledgeService {
         }
         var response = new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
                 selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace,
-                turn.threadId(), turn.number(), question);
+                turn.threadId(), turn.number(), question, null);
+        return save(project, response);
+    }
+
+    private Answer save(long project, Answer response) {
         // Two tabs can submit against the same turn. The unique index decides which write wins.
         try {
             writes.executeWithoutResult(tx -> store(project, response));

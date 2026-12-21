@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  Columns2,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -17,6 +18,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import Comparison from "./Comparison";
 import Landscape from "./Landscape";
 import Reader from "./Reader";
 import { ThemeButton } from "./ThemeButton";
@@ -56,7 +58,10 @@ function SourceAnswer({ answer, documents, preview }) {
         <img src="/logo.svg" width="25" alt="" />
         DocuMind
       </div>
-      {!supported && (
+      {answer.comparison && (
+        <Comparison answer={answer} documents={documents} preview={preview} />
+      )}
+      {!answer.comparison && !supported && (
         <div className="warning">
           {answer.outcome === "SEARCH_ONLY"
             ? "The model is unavailable. Showing search results only."
@@ -97,6 +102,7 @@ export default function Workspace({ email, exit, theme }) {
   const [documents, setDocuments] = useState([]);
   const [selected, select] = useState([]);
   const [history, setHistory] = useState([]);
+  const [compare, setCompare] = useState(false);
   const [turns, setTurns] = useState([]);
   const [question, type] = useState("");
   const [busy, setBusy] = useState("Opening your library…");
@@ -135,8 +141,12 @@ export default function Workspace({ email, exit, theme }) {
   }
   useEffect(load, []);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
-  }, [turns, busy]);
+    if (turns.at(-1)?.comparison) {
+      bottom.current?.previousElementSibling?.scrollIntoView({
+        block: "start",
+      });
+    } else bottom.current?.scrollIntoView({ block: "end" });
+  }, [turns]);
 
   function navigate(next) {
     if (innerWidth < 850) toggle(false);
@@ -144,6 +154,7 @@ export default function Workspace({ email, exit, theme }) {
     show(false);
     open(null);
     search("");
+    setCompare(false);
     type("");
     setError("");
     if (next === "Home") setTurns([]);
@@ -182,17 +193,18 @@ export default function Workspace({ email, exit, theme }) {
     });
   }
   function ask() {
-    if (busy || !question.trim()) return;
+    if (busy || (!compare && !question.trim())) return;
     if (!documents.length) return fileInput.current.click();
-    if (!selected.length) return show(true);
-    const text = question.trim();
-    run("Searching your documents…", async () => {
+    if (selected.length < (compare ? 2 : 1)) return show(true);
+    const text = question.trim() || "Compare selected PDFs";
+    run(compare ? "Comparing PDFs…" : "Searching your documents…", async () => {
       const previous = changed ? null : last;
       const result = await askPdfs(
         project.current.id,
         text,
         selected,
         previous,
+        compare,
       );
       const summary = {
         threadId: result.threadId,
@@ -224,11 +236,13 @@ export default function Workspace({ email, exit, theme }) {
         value={question}
         onChange={(e) => type(e.target.value)}
         placeholder={
-          last && !changed
-            ? "Ask a follow-up…"
-            : documents.length
-              ? "Ask anything about your documents…"
-              : "Upload a PDF to ask your first question"
+          compare
+            ? "Comparison topic (optional)"
+            : last && !changed
+              ? "Ask a follow-up…"
+              : documents.length
+                ? "Ask anything about your documents…"
+                : "Upload a PDF to ask your first question"
         }
         disabled={!!busy}
         onKeyDown={(e) => {
@@ -252,9 +266,26 @@ export default function Workspace({ email, exit, theme }) {
           <ChevronDown />
         </button>
         <button
-          title="Send question"
+          className="compare-toggle"
+          title="Compare PDFs"
+          aria-label="Compare PDFs"
+          aria-pressed={compare}
+          disabled={!!busy}
+          onClick={() => {
+            setCompare(!compare);
+            if (!compare && selected.length < 2) show(true);
+            else composer.current?.focus();
+          }}
+        >
+          <Columns2 />
+          <span>Compare</span>
+        </button>
+        <button
+          title={compare ? "Run comparison" : "Send question"}
           className="send"
-          disabled={!!busy || !question.trim() || !project.current}
+          disabled={
+            !!busy || (!compare && !question.trim()) || !project.current
+          }
           onClick={ask}
         >
           <ArrowUp />
@@ -500,7 +531,11 @@ export default function Workspace({ email, exit, theme }) {
                 <X />
               </button>
             </div>
-            <p>Choose up to six PDFs for this question.</p>
+            <p>
+              {compare
+                ? "Choose two to six PDFs to compare."
+                : "Choose up to six PDFs for this question."}
+            </p>
             {documents.map((d) => (
               <label key={d.id}>
                 <input
@@ -518,7 +553,11 @@ export default function Workspace({ email, exit, theme }) {
                 {d.name}
               </label>
             ))}
-            <button className="primary" onClick={() => show(false)}>
+            <button
+              className="primary"
+              disabled={compare && selected.length < 2}
+              onClick={() => show(false)}
+            >
               Done
             </button>
           </div>

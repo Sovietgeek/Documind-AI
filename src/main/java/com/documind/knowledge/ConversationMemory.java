@@ -74,6 +74,10 @@ class ConversationMemory {
             throw KnowledgeCorpus.invalid("Start a new chat to change documents.");
         }
 
+        // A broad comparison must not inherit a narrow topic from the preceding question.
+        if (Boolean.TRUE.equals(request.compare()) && question.equals("Compare selected PDFs")) {
+            return new Turn(request.threadId(), last.turnNumber() + 1, question);
+        }
         // Resolve references before retrieval. The answer generator still receives only fresh PDF passages.
         var exchanges = history.reversed().stream().map(a -> new Exchange(
                 a.resolvedQuestion() == null ? a.question() : a.resolvedQuestion(),

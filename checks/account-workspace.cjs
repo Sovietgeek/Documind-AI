@@ -118,6 +118,7 @@ async function check() {
       .waitFor();
     await click("New chat");
     assert.equal(await page.locator(".turn").count(), 0);
+    await checkComparison(browser, page, click);
     await click("Sign out");
     await page.waitForSelector("#email");
     await signIn(randomUUID() + "@example.org", true);
@@ -152,5 +153,107 @@ async function check() {
   } finally {
     await browser.close();
   }
+}
+async function checkComparison(browser, page, click) {
+  // Real two-page PDFs with the same clause on different pages and one changed value.
+  const printer = await browser.newPage();
+  const common = "Employees receive health insurance.";
+  for (const days of [20, 25]) {
+    const leave = "Annual leave is " + days + " days.";
+    const lines = days === 20 ? [common, leave] : [leave, common];
+    await printer.setContent(
+      "<p>" +
+        lines[0] +
+        "</p><p style='break-before:page'>" +
+        lines[1] +
+        "</p>",
+    );
+    await page.setInputFiles("input[type=file]", {
+      name: "Policy-" + days + ".pdf",
+      mimeType: "application/pdf",
+      buffer: await printer.pdf(),
+    });
+    await page
+      .locator(".filename")
+      .filter({ hasText: "Policy-" + days })
+      .waitFor({ timeout: 120000 });
+  }
+  await printer.close();
+  await click("Compare PDFs");
+  await page
+    .locator(".modal label")
+    .filter({ hasText: "Policy-20" })
+    .locator("input")
+    .check();
+  await click("Done");
+  const pending = page.waitForResponse((r) => r.url().endsWith("/questions"), {
+    timeout: 180000,
+  });
+  await click("Run comparison");
+  const comparisonResponse = await pending;
+  const result = await comparisonResponse.json();
+  assert.equal(result.outcome, "COMPARED");
+  assert.deepEqual(result.comparison.rows.map((row) => row.kind).sort(), [
+    "DIFFERENCE",
+    "SIMILARITY",
+  ]);
+  const tables = page.locator(".comparison table");
+  await tables.nth(1).waitFor();
+  assert.match(await tables.first().innerText(), /20 days/);
+  assert.match(await tables.first().innerText(), /25 days/);
+  assert.ok((await tables.last().innerText()).includes(common));
+  for (const [days, number] of [
+    [20, 2],
+    [25, 1],
+  ]) {
+    await tables
+      .first()
+      .getByRole("button", { name: "Policy-" + days + ".pdf page " + number })
+      .click();
+    await page.waitForSelector(".paper canvas");
+    assert.ok(
+      (await page.locator(".reader").innerText()).includes(number + " / 2"),
+    );
+    await click("Close preview");
+  }
+  await page.reload();
+  await page.locator(".history button").first().click();
+  await tables.nth(1).waitFor();
+  await page.setViewportSize({ width: 375, height: 812 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // A focused comparison must leave out the unrelated insurance clause.
+  const headers = {
+    "X-CSRF-TOKEN": await comparisonResponse
+      .request()
+      .headerValue("x-csrf-token"),
+  };
+  const compare = (question, documents) =>
+    page.request.post(comparisonResponse.url(), {
+      headers,
+      data: { question, documents, compare: true },
+      timeout: 120000,
+    });
+  assert.equal(
+    (await compare("annual leave", result.documents.slice(0, 1))).status(),
+    400,
+  );
+  const focused = await (
+    await compare("annual leave", result.documents)
+  ).json();
+  assert.equal(focused.comparison.rows.length, 1);
+  assert.equal(focused.comparison.rows[0].kind, "DIFFERENCE");
+  const missing = await (
+    await compare("reimbursement", result.documents)
+  ).json();
+  assert.equal(missing.outcome, "INSUFFICIENT_EVIDENCE");
+  assert.deepEqual(missing.comparison.rows, []);
+  console.log(
+    "Verified comparison, changed values, shared text, both PDF pages and saved results.",
+  );
 }
 check();

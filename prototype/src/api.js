@@ -123,12 +123,13 @@ export const threadsFor = (id) => request("/projects/" + id + "/threads");
 export const threadFor = (id, thread) =>
   request("/projects/" + id + "/threads/" + thread);
 
-export const askPdfs = (id, question, documents, previous) =>
+export const askPdfs = (id, question, documents, previous, compare) =>
   request("/projects/" + id + "/questions", {
     body: {
       question,
       documents,
       threadId: previous?.threadId,
       afterTurn: previous?.turnNumber,
+      compare,
     },
   });
