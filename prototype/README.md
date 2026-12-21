@@ -41,3 +41,14 @@ Select two to six indexed PDFs and press Compare. Enter a shared term such as "a
 - Spring AI groups sentence IDs by subject. Java rejects invented IDs and repeated sources. Identical text is shown separately from possible paraphrases. Numbers and common English negations guard against some false equivalences. The model can still pair unrelated sentences. Exact and high-overlap clauses take precedence over conflicting model pairings. The model can suggest additional pairs from the remaining excerpts.
 - [Comparison.jsx](src/Comparison.jsx) renders original quotes with their stored one-based PDF pages. Highlights mark words missing from another excerpt. Differences in wording alone do not establish a policy conflict.
 - The browser test generates two policies with reversed page order. It verifies shared insurance terms, changed leave allowances, both page links, saved history and narrow-screen layout.
+
+## Contradiction checks
+
+Run **Compare** on two or more PDFs. A saved comparison from before this feature needs a fresh run. Each conflict lists the two statements, a reason and both original page links. A check covers only the excerpts retrieved for this comparison.
+
+1. [PdfComparison](../src/main/java/com/documind/knowledge/PdfComparison.java) aligns clauses. Spring AI can recommend review using sentence IDs. A model verdict alone cannot create a contradiction.
+2. [ContradictionDetector](../src/main/java/com/documind/knowledge/ContradictionDetector.java) extracts a comparison key and a value from supported English clauses. For example, “Annual leave is 20 days” becomes “annual leave is # days” with value 20. Decimal formatting is normalized with BigDecimal. The key preserves units and subject. Permission and obligation clauses use the action as the key.
+3. Within each aligned group, the detector checks every cross-document pair. Different values under the same key produce a reason and two document IDs. The UI resolves both from the original quotes. With three PDFs giving 20, 20 and 25 days, only the two pairs involving 25 disagree.
+4. “Pets are permitted” and “Pets are allowed” share a normalized meaning. A model-only conflict suggestion goes to review. Different units, dates or bounds can prevent a direct match. The detector cannot infer every exception, effective date or section heading from a single sentence. Inspect both pages before relying on a finding.
+
+Regression coverage lives in [ContradictionDetectorTest](../src/test/java/com/documind/knowledge/ContradictionDetectorTest.java) and [the browser check](../checks/account-workspace.cjs).

@@ -37,12 +37,57 @@ function EvidenceCell({ row, id, file, preview }) {
   );
 }
 
-// Keep column order stable even when a match involves only a subset of the PDFs.
+const conflictReasons = {
+  FIXED_AMOUNT: "The same rule gives two different fixed amounts.",
+  PERMISSION: "One clause permits what the other prohibits.",
+  OBLIGATION: "One clause requires what the other forbids.",
+};
+
+const labels = {
+  REVIEW: "Needs review",
+  DIFFERENCE: "Other differences",
+  SIMILARITY: "Matching text",
+  EQUIVALENT: "Same rule, different wording",
+  POSSIBLE_PARAPHRASE: "Possible paraphrases",
+};
+
+// Conflicts use only the two cited PDFs. Ordinary comparison rows keep all selected columns.
+function EvidenceTable({ ids, files, rows, preview }) {
+  return (
+    <div className="comparison-scroll" tabIndex={0}>
+      <table style={{ minWidth: ids.length * 210 }}>
+        <thead>
+          <tr>
+            {ids.map((id) => (
+              <th key={id} scope="col">
+                {files.get(id)?.name ?? "Unavailable PDF"}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {ids.map((id) => (
+                <EvidenceCell
+                  key={id}
+                  id={id}
+                  row={row}
+                  file={files.get(id)}
+                  preview={preview}
+                />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function Comparison({ answer, documents, preview }) {
   const { rows } = answer.comparison;
-  const files = answer.documents.map((id) =>
-    documents.find((doc) => doc.id === id),
-  );
+  const files = new Map(documents.map((doc) => [doc.id, doc]));
   if (!rows.length)
     return (
       <p className="warning">
@@ -51,57 +96,69 @@ export default function Comparison({ answer, documents, preview }) {
       </p>
     );
 
+  // Older saved comparisons have no detector output. Never present them as checked.
+  const checked = rows.every((row) => Array.isArray(row.conflicts));
+  const conflicts = rows.flatMap((row) =>
+    (row.conflicts ?? []).map((finding) => ({ finding, row })),
+  );
+  const remaining = rows.filter((row) => !row.conflicts?.length);
   return (
     <div className="comparison">
-      <p>
-        Comparing excerpts from {files.length} PDFs. A dash means no matching
-        excerpt was found.
-      </p>
-      {["DIFFERENCE", "SIMILARITY", "POSSIBLE_PARAPHRASE"].map((kind) => {
-        const matches = rows.filter((row) => row.kind === kind);
-        if (kind === "POSSIBLE_PARAPHRASE" && !matches.length) return null;
-        const titles = {
-          DIFFERENCE: "Differences in wording",
-          SIMILARITY: "Similarities · matching text",
-          POSSIBLE_PARAPHRASE: "Possible similarities · review wording",
-        };
+      {conflicts.length > 0 ? (
+        <section className="conflicts">
+          <h3>
+            Contradictions <small>{conflicts.length}</small>
+          </h3>
+          <p>
+            Check the effective dates and exceptions on both pages before
+            applying either rule.
+          </p>
+          {conflicts.map(({ finding, row }, index) => {
+            const ids = [finding.leftId, finding.rightId];
+            const pair = {
+              ...row,
+              quotes: row.quotes.filter((q) => ids.includes(q.documentId)),
+            };
+            return (
+              <div key={index} className="conflict">
+                <strong>{conflictReasons[finding.reason]}</strong>
+                <EvidenceTable
+                  ids={ids}
+                  files={files}
+                  rows={[pair]}
+                  preview={preview}
+                />
+              </div>
+            );
+          })}
+        </section>
+      ) : (
+        <p>
+          {checked
+            ? "No direct contradiction detected in the matched excerpts."
+            : "Run Compare again to check these PDFs for contradictions."}
+        </p>
+      )}
+      {Object.entries(labels).map(([kind, title]) => {
+        const matches = remaining.filter((row) => row.kind === kind);
+        if (!matches.length) return null;
         return (
           <section key={kind}>
             <h3>
-              {titles[kind]} <small>{matches.length}</small>
+              {title} <small>{matches.length}</small>
             </h3>
-            {matches.length === 0 ? (
-              <p>No matches in these excerpts.</p>
-            ) : (
-              <div className="comparison-scroll" tabIndex={0}>
-                <table style={{ minWidth: files.length * 210 }}>
-                  <thead>
-                    <tr>
-                      {files.map((file, i) => (
-                        <th key={answer.documents[i]} scope="col">
-                          {file?.name ?? "Unavailable PDF"}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matches.map((row, index) => (
-                      <tr key={index}>
-                        {answer.documents.map((id, i) => (
-                          <EvidenceCell
-                            key={id}
-                            id={id}
-                            row={row}
-                            file={files[i]}
-                            preview={preview}
-                          />
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            {kind === "REVIEW" && (
+              <p>
+                These clauses may conflict. Check whether they apply to the same
+                situation.
+              </p>
             )}
+            <EvidenceTable
+              ids={answer.documents}
+              files={files}
+              rows={matches}
+              preview={preview}
+            />
           </section>
         );
       })}

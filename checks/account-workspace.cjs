@@ -160,7 +160,10 @@ async function checkComparison(browser, page, click) {
   const common = "Employees receive health insurance.";
   for (const days of [20, 25]) {
     const leave = "Annual leave is " + days + " days.";
+    const permission =
+      days === 20 ? "Pets are permitted." : "Pets are allowed.";
     const lines = days === 20 ? [common, leave] : [leave, common];
+    lines[1] += " " + permission;
     await printer.setContent(
       "<p>" +
         lines[0] +
@@ -195,13 +198,20 @@ async function checkComparison(browser, page, click) {
   assert.equal(result.outcome, "COMPARED");
   assert.deepEqual(result.comparison.rows.map((row) => row.kind).sort(), [
     "DIFFERENCE",
+    "EQUIVALENT",
     "SIMILARITY",
   ]);
+  const findings = result.comparison.rows.flatMap((row) => row.conflicts);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].reason, "FIXED_AMOUNT");
   const tables = page.locator(".comparison table");
   await tables.nth(1).waitFor();
   assert.match(await tables.first().innerText(), /20 days/);
   assert.match(await tables.first().innerText(), /25 days/);
-  assert.ok((await tables.last().innerText()).includes(common));
+  assert.ok((await tables.nth(1).innerText()).includes(common));
+  assert.match(await tables.last().innerText(), /Pets are permitted/);
+  assert.equal(await page.locator(".conflict").count(), 1);
+  assert.equal(await page.locator(".conflict .cite").count(), 2);
   for (const [days, number] of [
     [20, 2],
     [25, 1],
@@ -219,6 +229,7 @@ async function checkComparison(browser, page, click) {
   await page.reload();
   await page.locator(".history button").first().click();
   await tables.nth(1).waitFor();
+  assert.equal(await page.locator(".conflict .cite").count(), 2);
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(
     await page.evaluate(
