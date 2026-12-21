@@ -12,6 +12,8 @@ The public walkthrough uses fictional snapshots and runs entirely in the browser
 
 ![Atlas guide and Spring handler in the review workspace](docs/blueprint/M8-evidence.png)
 
+[90-second demo, interview questions and release checks](docs/blueprint/M8-release.md) · [Latest Atlas evaluation](docs/blueprint/M8-evaluation.md)
+
 ## Follow one change
 
 |Release|Evidence|Review|
