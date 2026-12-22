@@ -86,9 +86,12 @@ public class DocumentService {
 	}
 
 	public DocumentResponse upload(MultipartFile file) {
-		User owner = currentUserProvider.currentUser();
-		PdfUploadValidator.ValidatedPdfFile validated = uploadValidator.validate(file);
+		return processValidated(uploadValidator.validate(file));
+	}
 
+	// The background worker receives validated bytes after the multipart request has closed.
+	public DocumentResponse processValidated(PdfUploadValidator.ValidatedPdfFile validated) {
+		User owner = currentUserProvider.currentUser();
 		String sha256 = Hashing.sha256Hex(validated.bytes());
 		if (documentRepository.existsByOwnerIdAndSha256(owner.getId(), sha256)) {
 			throw new DuplicateDocumentException();

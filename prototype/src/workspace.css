@@ -261,3 +261,75 @@
   color: var(--purple);
   font-weight: 700;
 }
+
+.notifications {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.notifications > button small {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  background: var(--purple);
+  color: var(--bg);
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 20px;
+}
+.inbox,
+.pdf-notice {
+  position: fixed;
+  right: 18px;
+  z-index: 60;
+  width: min(365px, calc(100vw - 36px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 10px 38px #14142522;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.inbox {
+  top: 68px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.pdf-notice {
+  bottom: 20px;
+  pointer-events: none;
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.task > div {
+  flex: 1;
+  min-width: 0;
+}
+.task small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.task button {
+  font-size: 13px;
+  color: var(--purple);
+}
+.task[data-seen="false"] strong {
+  color: var(--purple);
+}
+.task[data-state="FAILED"] small {
+  color: #cf6245;
+}
+
+.connected .search {
+  display: flex;
+  align-items: center;
+}

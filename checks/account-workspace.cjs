@@ -27,7 +27,44 @@ async function check() {
     await page.goto("http://127.0.0.1:5187/");
     await signIn(user, true);
     await click("Dark mode");
+    // This passes header validation but fails parsing on the worker. The next upload must still run.
+    await page.setInputFiles("input[type=file]", {
+      name: "Unreadable.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n"),
+    });
+    await click("Notifications");
+    await page
+      .locator('.task[data-state="FAILED"]')
+      .filter({ hasText: "Unreadable.pdf" })
+      .waitFor({ timeout: 60000 });
+    assert.equal(await page.locator(".filename").count(), 0);
+    await click("Close notifications");
+    const accepted = page.waitForResponse(
+      (r) => r.url().endsWith("/pdf-tasks") && r.request().method() === "POST",
+    );
     await page.setInputFiles("input[type=file]", "samples/documind-sample.pdf");
+    const submission = await accepted;
+    assert.equal(submission.status(), 202);
+    assert.equal((await submission.json()).state, "QUEUED");
+    await click("Library");
+    await click("Home");
+    await click("Notifications");
+    const firstTask = page
+      .locator(".task")
+      .filter({ hasText: "documind-sample.pdf" });
+    await firstTask
+      .locator("small")
+      .filter({ hasText: /Ready|failed|could not/i })
+      .waitFor({ timeout: 120000 });
+    assert.equal(
+      await firstTask.getAttribute("data-state"),
+      "DONE",
+      await firstTask.innerText(),
+    );
+    await firstTask.getByLabel("Mark as read").click();
+    await page.locator(".task[data-seen=true]").waitFor();
+    await click("Close notifications");
     await page.waitForSelector(".filename", { timeout: 120000 });
     await page.setInputFiles(
       "input[type=file]",
@@ -126,6 +163,7 @@ async function check() {
     assert.equal(await page.locator(".filename").count(), 0);
     assert.equal((await page.request.get(threadUrl)).status(), 404);
     assert.equal((await page.request.get(reportUrl)).status(), 404);
+    assert.equal((await page.request.get(submission.url())).status(), 404);
     assert.equal(await page.locator(".history button").count(), 0);
     assert.equal(
       (
@@ -291,7 +329,7 @@ async function checkVersion(browser, page, click) {
   const chooser = page.waitForEvent("filechooser");
   await click("Upload new version");
   const publication = page.waitForResponse(
-    (r) => r.url().endsWith("/versions") && r.request().method() === "POST",
+    (r) => r.url().endsWith("/pdf-tasks") && r.request().method() === "POST",
     { timeout: 240000 },
   );
   await (
@@ -302,7 +340,28 @@ async function checkVersion(browser, page, click) {
     buffer: await printer.pdf(),
   });
   await printer.close();
-  const published = await publication;
+  const queued = await publication;
+  assert.equal(queued.status(), 202);
+  assert.equal((await queued.json()).state, "QUEUED");
+  await click("Home");
+  await page.fill("textarea", "Draft while rechecking");
+  await click("Notifications");
+  const completed = page
+    .locator('.task[data-state="DONE"]')
+    .filter({ hasText: "Revised.pdf" });
+  await completed.waitFor({ timeout: 240000 });
+  assert.match(await completed.innerText(), /4 rechecked/);
+  assert.equal(await page.inputValue("textarea"), "Draft while rechecking");
+  await page.reload();
+  await page.waitForSelector(".filename");
+  await click("Notifications");
+  await completed.waitFor();
+  assert.equal(await completed.getAttribute("data-seen"), "false");
+  const reportReady = page.waitForResponse((r) =>
+    r.url().includes("/versions/"),
+  );
+  await completed.getByRole("button", { name: "Changes" }).click();
+  const published = await reportReady;
   const reports = await published.json();
   assert.ok(published.ok(), JSON.stringify(reports).slice(0, 300));
   // Only three comparisons and the new policy question used this file.
@@ -344,6 +403,6 @@ async function checkVersion(browser, page, click) {
   console.log(
     "Verified automatic rechecks, scope isolation, old and new pages, saved report and updated chat.",
   );
-  return published.url() + "/" + updated.after.documents[0];
+  return published.url();
 }
 check();

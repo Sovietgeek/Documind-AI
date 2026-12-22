@@ -19,6 +19,7 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -29,6 +30,27 @@ class AccountIntegrationTest {
 	@Autowired DocumentRepository documents;
 	@Autowired ConversationRepository conversations;
 	@Autowired com.documind.storage.FileStorage storage;
+
+	@Test
+	void pdfInboxIsPrivateAndOnlyFinishedTasksCanBeAcknowledged() throws Exception {
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		var visitor = registerAndLogin(UUID.randomUUID() + "@example.org");
+		long project = createProject(owner);
+		String path = "/api/v1/projects/" + project + "/pdf-tasks";
+		String id = UUID.randomUUID().toString();
+		db.sql("""
+				INSERT INTO pdf_tasks(id, project_id, filename, digest, state)
+				VALUES (?, ?, 'private.pdf', 'test', 'QUEUED')
+				""").params(id, project).update();
+		mvc.perform(get(path).session(visitor)).andExpect(status().isNotFound());
+		projectPost(visitor, path + "/" + id + "/read", "{}").andExpect(status().isNotFound());
+		projectPost(owner, path + "/" + id + "/read", "{}").andExpect(status().isNoContent());
+		mvc.perform(get(path).session(owner)).andExpect(jsonPath("$[0].seen").value(false));
+		db.sql("UPDATE pdf_tasks SET state = 'FAILED' WHERE id = ?").param(id).update();
+		projectPost(owner, path + "/" + id + "/read", "{}").andExpect(status().isNoContent());
+		mvc.perform(get(path).session(owner)).andExpect(jsonPath("$[0].seen").value(true));
+		projectPost(owner, path + "/" + id + "/retry", "{}").andExpect(status().isBadRequest());
+	}
 
 	@Test
 	void originalPdfIsPrivateAndUncached() throws Exception {

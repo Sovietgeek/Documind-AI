@@ -101,10 +101,15 @@ export async function library() {
   }
 }
 
-export async function uploadPdf(file) {
+const tasksPath = (id) => "/projects/" + id + "/pdf-tasks";
+export const taskInbox = (id) => request(tasksPath(id));
+export const markRead = (id, task) =>
+  request(tasksPath(id) + "/" + task + "/read", { body: {} });
+export function submitPdf(id, file, previousId) {
   const body = new FormData();
   body.append("file", file);
-  return asDocument(await request("/documents", { body }));
+  if (previousId) body.append("previousId", String(previousId));
+  return request(tasksPath(id), { body });
 }
 
 export const original = (id) =>
@@ -137,5 +142,5 @@ export const askPdfs = (id, question, documents, previous, compare) =>
 export const versionsFor = (id) => request("/projects/" + id + "/versions");
 export const reportFor = (id, current) =>
   request("/projects/" + id + "/versions/" + current);
-export const publishVersion = (id, previousId, currentId) =>
-  request("/projects/" + id + "/versions", { body: { previousId, currentId } });
+export const retryTask = (id, task) =>
+  request(tasksPath(id) + "/" + task + "/retry", { body: {} });

@@ -59,9 +59,21 @@ In Library, open the version button beside an indexed PDF and choose **Upload ne
 
 ### How a revision reaches a chat
 
-1. The existing upload pipeline stores and indexes a new file under its own ID. The frontend calls the project's versions endpoint with the old and new IDs. [PdfVersions](../src/main/java/com/documind/knowledge/PdfVersions.java) checks access to the project and both files and rejects branching or reusing a published version.
+1. The existing upload pipeline stores and indexes a new file under its own ID. After indexing, the background worker passes the old and new IDs to the version service. [PdfVersions](../src/main/java/com/documind/knowledge/PdfVersions.java) checks access to the project and both files and rejects branching or reusing a published version.
 2. The dependency is the full list of PDF IDs selected for a saved question in this project. Even an uncited PDF can gain a relevant clause. Unrelated turns are skipped. Each affected PDF question or comparison reruns with the original standalone query and the replacement ID in the same position.
 3. Inference runs outside database locks. A short transaction locks the project, checks the saved set again, writes both snapshots to answer_rechecks and updates the existing turns in place. A concurrent change aborts publication. The upload is separate, so a failed publication can leave the new file in the library. Retry from the same session if needed.
 4. The latest chat uses refreshed evidence. [VersionHistory](src/VersionHistory.jsx) uses immutable snapshots to open both page references. A change means quoted text or aligned comparison content changed. A page move or ranking change alone keeps the same answer. Unverified results require review. A previously unanswered question can gain new evidence.
 
-Revalidation is synchronous and limited to the current project's PDF chat. Long histories increase latency. Replaying the saved query preserves the original interpretation of follow-ups. It cannot correct a mistaken earlier interpretation. Evidence changes can also result from model selection, so inspect the cited pages before relying on the result.
+The signed-in workspace queues revalidation for the current project’s PDF chat. Long histories increase processing time. Replaying the saved query preserves the original interpretation of follow-ups. It cannot correct a mistaken earlier interpretation. Evidence changes can also result from model selection, so inspect the cited pages before relying on the result.
+
+
+## Background processing and notifications
+
+The signed-in workspace submits a PDF to `POST /api/v1/projects/{project}/pdf-tasks`. The existing synchronous endpoints remain available to older clients. Upload transfer and basic validation finish before HTTP 202. Extraction, chunking, embeddings, indexing and version checks run on the server. The sample workspace uses separate example data.
+
+- [PdfTaskController](../src/main/java/com/documind/knowledge/PdfTaskController.java) checks ownership, validates the file and persists temporary bytes in MySQL. The request can now end safely. The worker clears the temporary bytes when the PDF is stored or the job fails.
+- [PdfTaskWorker](../src/main/java/com/documind/knowledge/PdfTaskWorker.java) claims a job with a unique token and a two-minute lease. A virtual thread runs the job while the scheduler renews its lease. One task runs at a time per app instance to limit local model pressure. After a restart, expired work can be reclaimed. The owner-scoped digest and version link let the worker recognize previously committed steps.
+- [Notifications](src/Notifications.jsx) polls the inbox more frequently during active work. Completion refreshes the library and relevant chat in place. The bell lists up to 50 tasks, unread first. Read status persists in MySQL. These are in-app notifications. A closed tab can see the result on return.
+- The browser check verifies HTTP 202, navigation during processing, a draft during revalidation, opening a saved report from the bell and account isolation. Run it with the local accounts stack, Vite and Playwright available.
+
+This is a local deployment. The backend, database, vector store and model must remain available for processing. The lease handles interrupted workers, but an upstream outage can still result in a failed job.

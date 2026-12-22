@@ -199,3 +199,21 @@ Returns the current owner's PDF with caching disabled. Missing or inaccessible I
 `GET /api/v1/projects/{project}/revisions/{revision}/quality`
 
 Returns literal route coverage, active review counts, unmatched source locations and scan issues for an owned snapshot.
+
+## PdfTaskController
+
+### com.documind.knowledge.PdfTaskController.submit(long, MultipartFile, Long)
+
+`POST /api/v1/projects/{project}/pdf-tasks`
+
+### com.documind.knowledge.PdfTaskController.inbox(long)
+
+`GET /api/v1/projects/{project}/pdf-tasks`
+
+### com.documind.knowledge.PdfTaskController.read(long, UUID)
+
+`POST /api/v1/projects/{project}/pdf-tasks/{id}/read`
+
+### com.documind.knowledge.PdfTaskController.retry(long, UUID)
+
+`POST /api/v1/projects/{project}/pdf-tasks/{id}/retry`

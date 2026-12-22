@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import VersionHistory, { lineage } from "./VersionHistory";
+import Notifications, { usePdfTasks } from "./Notifications";
 import Comparison from "./Comparison";
 import Landscape from "./Landscape";
 import Reader from "./Reader";
@@ -28,8 +29,6 @@ import {
   library,
   versionsFor,
   reportFor,
-  publishVersion,
-  uploadPdf,
   original,
   personalProject,
   askPdfs,
@@ -120,7 +119,7 @@ export default function Workspace({ email, exit, theme }) {
   const [current, setCurrent] = useState(null);
   const [report, setReport] = useState({ id: null, items: [] });
   const replacing = useRef(null);
-  const [pendingVersion, setPendingVersion] = useState(null);
+  const [projectId, setProjectId] = useState(null);
   // Keep retired PDFs available to the reader, but out of new questions.
   const documents = allFiles.filter(
     (file) => !versions.some((v) => v.previousId === file.id),
@@ -141,6 +140,54 @@ export default function Workspace({ email, exit, theme }) {
   const fileInput = useRef(null);
   const bottom = useRef(null);
   const composer = useRef(null);
+
+  const inbox = usePdfTasks(projectId, refreshProcessed, exit, setError);
+
+  // Update the library in place. A background completion must never navigate away or clear a draft.
+  async function refreshProcessed(completed, initial) {
+    const [files, links] = await Promise.all([
+      library(),
+      versionsFor(projectId),
+    ]);
+    setDocuments(files);
+    setVersions(links);
+    const successor = (id) => {
+      for (const link of [...links].reverse())
+        if (link.previousId === id) id = link.currentId;
+      return id;
+    };
+    const newest = completed.find(
+      (task) => task.state === "DONE" && !task.previousId,
+    );
+    select((ids) => {
+      if (
+        !initial &&
+        newest &&
+        view === "Home" &&
+        !question &&
+        !modal &&
+        !busy &&
+        !compare
+      )
+        return [successor(newest.documentId)];
+      return [...new Set(ids.map(successor))];
+    });
+    if (current && current !== successor(current)) {
+      const next = successor(current);
+      const items = await reportFor(projectId, next);
+      setCurrent((id) => (id === current ? next : id));
+      setReport((old) =>
+        old.id && old.id !== current ? old : { id: next, items },
+      );
+    }
+    const last = turns.at(-1);
+    if (last && last.documents.some((id) => id !== successor(id))) {
+      const saved = await threadFor(projectId, last.threadId);
+      setTurns((existing) =>
+        existing.at(-1)?.threadId === last.threadId ? saved : existing,
+      );
+    }
+  }
 
   // A single request owns the progress message. Keep it visible during local inference.
   async function run(label, task) {
@@ -170,6 +217,7 @@ export default function Workspace({ email, exit, theme }) {
           .map((doc) => doc.id),
       );
       setHistory(await threadsFor(project.current.id));
+      setProjectId(project.current.id);
     });
   }
   useEffect(load, []);
@@ -215,40 +263,28 @@ export default function Workspace({ email, exit, theme }) {
       });
     }
   }
-  // Upload and publication are separate requests. Retry a failed check without uploading duplicate bytes.
-  async function linkVersion(previous, doc) {
-    setBusy("Rechecking saved answers and comparisons…");
-    const items = await publishVersion(project.current.id, previous, doc.id);
-    setVersions((links) => [
-      { previousId: previous, currentId: doc.id },
-      ...links,
-    ]);
-    setCurrent(doc.id);
-    setReport({ id: doc.id, items });
-    select([doc.id]);
-    setTurns([]);
-    navigate("Versions");
-    setPendingVersion(null);
-  }
   function upload(event) {
     const file = event.target.files[0];
     event.target.value = "";
-    if (!file) return;
-    const previous = replacing.current;
-    run("Reading and indexing " + file.name + "…", async () => {
-      const doc = await uploadPdf(file);
-      setDocuments((current) => [doc, ...current]);
-      if (previous && doc.status === "INDEXED") {
-        setPendingVersion({ previous, doc });
-        await linkVersion(previous, doc);
-        return;
-      }
-      select([doc.id]);
-      navigate("Home");
-      if (doc.status === "FAILED")
-        setError("Saved. Indexing failed for this PDF.");
-    });
+    if (file) inbox.upload(file, replacing.current);
   }
+  function openTask(task) {
+    if (task.previousId) {
+      const latest = documents.find((doc) =>
+        lineage(doc.id, versions).includes(task.documentId),
+      );
+      setCurrent(latest?.id ?? task.documentId);
+      navigate("Versions");
+      loadReport(task.documentId);
+    } else {
+      const file = allFiles.find((doc) => doc.id === task.documentId);
+      if (file) preview(file);
+    }
+  }
+  const failedVersion = inbox.tasks.find(
+    (task) =>
+      task.previousId === current && task.state === "FAILED" && task.documentId,
+  );
   // A conversation has a fixed set of sources. Reordering PDFs keeps the same context.
   const last = turns.at(-1);
   const changed =
@@ -501,6 +537,7 @@ export default function Workspace({ email, exit, theme }) {
           </button>
           <Folder /> Personal <span className="crumb">/ {view}</span>
           <div className="search">
+            <Notifications inbox={inbox} disabled={!!busy} onOpen={openTask} />
             <ThemeButton {...theme} />
           </div>
           <button
@@ -537,14 +574,7 @@ export default function Workspace({ email, exit, theme }) {
               upload={() => chooseFile(current)}
               loadReport={loadReport}
               back={() => navigate("Library")}
-              retry={
-                pendingVersion?.previous === current
-                  ? () =>
-                      run("Retrying…", () =>
-                        linkVersion(current, pendingVersion.doc),
-                      )
-                  : null
-              }
+              retry={failedVersion ? () => inbox.retry(failedVersion) : null}
               renderAnswer={(answer, other) => (
                 <SourceAnswer
                   answer={answer}
