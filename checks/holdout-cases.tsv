@@ -1,0 +1,13 @@
+id	file	group	question	pages	expected
+31	irs	English	Who should receive the completed Form W-9?	1	requester
+32	irs	English	What percentage of payments is withheld for backup withholding?	2	24%
+33	irs	English	What is the penalty for each failure to furnish a correct TIN?	3	50 dollars
+34	irs	English	What is the IRS Identity Theft Hotline number?	5	800-908-4490
+35	irs	English	How many days are generally allowed to get a TIN for interest and dividend payments?	4	60 days
+36	irssp	Spanish	¿A quién se entrega el Formulario W-9?	1	solicitante
+37	irssp	Spanish	¿Qué porcentaje de los pagos se retiene como retención adicional?	3	24%
+38	irssp	Spanish	¿Cuál es la multa por no proporcionar el TIN correcto cada vez?	3	50 dólares
+39	irssp	Spanish	¿Cuál es el número de la línea de robo de identidad del IRS?	6	800-908-4490
+40	irssp	Spanish	¿Cuántos días hay para obtener un TIN en el caso de intereses y dividendos?	5	60 días
+41	irs	Ambiguous	What is the penalty?	-	clarify violation
+42	irssp	Absent	¿Cuál es el saldo de mi cuenta bancaria?	-	abstain

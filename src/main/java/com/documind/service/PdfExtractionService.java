@@ -38,7 +38,9 @@ public class PdfExtractionService {
 			}
 
 			PDFTextStripper stripper = new PDFTextStripper();
-			stripper.setSortByPosition(true);
+			// Preserve the producer's reading order. Sorting every glyph by Y interleaves
+			// parallel columns in tagged posters and bilingual handouts.
+			stripper.setSortByPosition(false);
 
 			List<ExtractedPage> pages = new ArrayList<>(pageCount);
 			boolean hasText = false;
@@ -68,7 +70,26 @@ public class PdfExtractionService {
 	}
 
 	private String normalize(String text) {
-		return text.replace("\r\n", "\n").replace('\r', '\n').strip();
+		// Join soft line wraps within a page before chunking. Keep paragraph, list and
+		// sentence boundaries so a page heading never crosses a physical page break.
+		StringBuilder page = new StringBuilder();
+		boolean paragraph = false;
+		for (String raw : text.split("\\R")) {
+			String line = raw.replaceAll("[\\p{Cc}\\p{Zs}]+", " ").strip();
+			if (line.isEmpty()) {
+				paragraph = true;
+				continue;
+			}
+			if (!page.isEmpty()) {
+				char last = page.charAt(page.length() - 1);
+				boolean boundary = paragraph || ".!?。।;".indexOf(last) >= 0
+						|| "■•▪".indexOf(line.charAt(0)) >= 0;
+				page.append(boundary ? '\n' : ' ');
+			}
+			page.append(line);
+			paragraph = false;
+		}
+		return page.toString();
 	}
 
 	public record ExtractedPdf(int pageCount, List<ExtractedPage> pages) {

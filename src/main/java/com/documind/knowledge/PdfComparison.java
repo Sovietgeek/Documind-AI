@@ -41,7 +41,7 @@ class PdfComparison {
             var seen = new HashSet<String>();
             int remaining = (settings.maxContextTokens() - counter.count(question)) / documents.size();
             for (var page : ranked) {
-                for (String sentence : page.text().split("(?<=[.!?。])\\s+|\\R+")) {
+                for (String sentence : page.text().split("(?<=[.!?。।])\\s+|\\R+")) {
                     String text = sentence.strip();
                     if (text.length() < 8 || text.length() > 600 || seen.size() >= 12 || seen.contains(text)) continue;
                     if (!overview && !terms.isEmpty() && Collections.disjoint(terms, HybridSearch.terms(text))) continue;

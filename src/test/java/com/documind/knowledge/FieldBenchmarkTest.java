@@ -19,7 +19,13 @@ class FieldBenchmarkTest {
         var ids = new LinkedHashMap<String, Long>();
         var answers = new LinkedHashMap<String, KnowledgeService.Answer>();
         var json = JsonMapper.builder().build();
-        for (String line : Files.readAllLines(Path.of("checks/field-cases.tsv")).stream().skip(1).toList()) {
+        boolean holdout = Boolean.getBoolean("quality.holdout");
+        String suite = holdout ? "holdout" : "field";
+        boolean original = !holdout && !Boolean.getBoolean("quality.after");
+        Path output = original ? Path.of("target/m9")
+                : Path.of("target/m10", Boolean.getBoolean("quality.before") ? "before" : "after");
+        Files.createDirectories(output);
+        for (String line : Files.readAllLines(Path.of("checks", suite + "-cases.tsv")).stream().skip(1).toList()) {
             String[] fields = line.split("\\t");
             String file = fields[1];
             if (!ids.containsKey(file)) {
@@ -27,7 +33,7 @@ class FieldBenchmarkTest {
                 ids.put(file, client.upload(file, bytes));
             }
             answers.put(fields[0], client.ask(project, fields[3], List.of(ids.get(file)), false));
-            Files.writeString(Path.of("target/m9/answers.json"), json.writeValueAsString(answers));
+            Files.writeString(output.resolve(original ? "answers.json" : suite + ".json"), json.writeValueAsString(answers));
         }
     }
 }

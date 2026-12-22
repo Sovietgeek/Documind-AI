@@ -19,7 +19,7 @@ final class HybridSearch {
     private static Map<String, Integer> counts(String text) {
         Map<String, Integer> counts = new HashMap<>();
         String normalized = text.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
-        for (String token : normalized.split("[^\\p{L}\\p{N}]+")) {
+        for (String token : normalized.split("[^\\p{L}\\p{M}\\p{N}]+")) {
             if (!token.isBlank() && !STOP.contains(token)) counts.merge(token, 1, Integer::sum);
         }
         return counts;

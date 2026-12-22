@@ -74,6 +74,10 @@ public class KnowledgeService {
     private Answer evaluate(Question request, List<Long> documents, KnowledgeCorpus.Selection selection,
                             ConversationMemory.Turn turn, boolean comparing) {
         String question = turn.query();
+        if (!comparing && request.revision() == null && PolicyEvidence.ambiguous(question)) {
+            return new Answer(request.question().strip(), null, documents, "Clarification", "CLARIFICATION_REQUIRED",
+                    false, List.of(), List.of(), List.of(), List.of(), turn.threadId(), turn.number(), question, null);
+        }
         var scores = embeddings.provider().equals("local") ? Optional.<Map<String, Double>>empty()
                 : model.bounded(() -> similarities(question, selection));
         String mode = scores.isPresent() ? "BM25 + vectors · RRF" : "BM25 only";
@@ -94,7 +98,13 @@ public class KnowledgeService {
         var context = EvidenceAnswer.build(hits, question, counter, settings.maxContextTokens());
         List<EvidenceAnswer.Claim> claims = List.of();
         String outcome = "INSUFFICIENT_EVIDENCE";
-        if (!context.choices().isEmpty()) {
+        // Only PDF passages use the multilingual reranker. Keep source-code evidence unchanged.
+        var candidates = request.revision() == null
+                ? PolicyEvidence.rank(question, context.choices()) : List.<PolicyEvidence.Candidate>of();
+        if (PolicyEvidence.confident(candidates)) {
+            claims = List.of(candidates.getFirst().claim());
+            outcome = "ANSWERED";
+        } else if (!context.choices().isEmpty()) {
             var reply = model.generate(EvidenceAnswer.INSTRUCTIONS, context.prompt());
             if (reply.isEmpty()) {
                 outcome = "SEARCH_ONLY";

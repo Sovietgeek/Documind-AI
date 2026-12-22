@@ -24,7 +24,7 @@ final class EvidenceAnswer {
         for (int i = 0; i < hits.size(); i++) {
             Passage p = hits.get(i).source();
             String[] spans = p.key().startsWith("route-") ? new String[]{p.text()}
-                    : p.text().split("(?<=[.!?。])\\s+|\\R+");
+                    : p.text().split("(?<=[.!?。।])\\s+|\\R+");
             for (var span : spans) {
                 if (span.isBlank() || span.length() > 1200) continue;
                 candidates.add(new Claim(i + 1, span.strip()));

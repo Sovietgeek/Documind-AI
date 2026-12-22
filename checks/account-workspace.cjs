@@ -157,6 +157,18 @@ async function check() {
     assert.equal(await page.locator(".turn").count(), 0);
     await checkComparison(browser, page, click);
     const reportUrl = await checkVersion(browser, page, click);
+    // Unresolved references should ask for scope without inventing a source.
+    for (const [question, expected] of [
+      ["Who pays for it?", "Which payment"],
+      ["दर कितनी है?", "आप किस"],
+      ["¿Cuánto me pagan?", "¿A qué pago"],
+    ]) {
+      await click("New chat");
+      await page.fill("textarea", question);
+      await click("Send question");
+      await page.locator(".turn .answer").filter({ hasText: expected }).waitFor();
+      assert.equal(await page.locator(".turn .cite").count(), 0);
+    }
     await click("Sign out");
     await page.waitForSelector("#email");
     await signIn(randomUUID() + "@example.org", true);

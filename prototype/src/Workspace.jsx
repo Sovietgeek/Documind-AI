@@ -50,6 +50,23 @@ function changedText(text, other) {
     );
 }
 
+// Keep clarification separate from quoted evidence. The next message stays in this thread.
+function clarification(question) {
+  if (/[\u0900-\u097f]/u.test(question)) {
+    return "आप किस नियम, भुगतान या अवधि के बारे में पूछ रहे हैं? उसका नाम बताइए।";
+  }
+  if (/¿|cu[aá]nt|cu[aá]l/i.test(question)) {
+    return "¿A qué pago, plazo o regla te refieres? Indica el concepto o la situación.";
+  }
+  if (/pay|cost|fee|penalty/i.test(question)) {
+    return "Which payment, expense or violation do you mean?";
+  }
+  if (/submit|days|deadline/i.test(question)) {
+    return "What are you submitting, and which deadline do you need?";
+  }
+  return "Which rule, amount or situation do you mean?";
+}
+
 function SourceAnswer({ answer, documents, preview, other }) {
   // Citation numbers refer to the original ranked hits, starting at one.
   // Never guess a page from the answer text or the filename.
@@ -76,12 +93,17 @@ function SourceAnswer({ answer, documents, preview, other }) {
       {answer.comparison && (
         <Comparison answer={answer} documents={documents} preview={preview} />
       )}
-      {!answer.comparison && !supported && (
-        <div className="warning">
-          {answer.outcome === "SEARCH_ONLY"
-            ? "The model is unavailable. Showing search results only."
-            : "I couldn’t verify an answer. Here are the closest passages."}
-        </div>
+      {answer.outcome === "CLARIFICATION_REQUIRED" ? (
+        <div className="answer">{clarification(answer.question)}</div>
+      ) : (
+        !answer.comparison &&
+        !supported && (
+          <div className="warning">
+            {answer.outcome === "SEARCH_ONLY"
+              ? "The model is unavailable. Showing search results only."
+              : "I couldn’t verify an answer. Here are the closest passages."}
+          </div>
+        )
       )}
       {excerpts.map((claim, i) => {
         const source = answer.hits[claim.citation - 1]?.source;

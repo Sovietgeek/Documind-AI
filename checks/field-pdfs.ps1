@@ -4,6 +4,8 @@ $directory = Join-Path $PSScriptRoot "../target/m9"
 New-Item -ItemType Directory -Force -Path $directory | Out-Null
 $base = "https://www.dol.gov/sites/dolgov/files/WHD/legacy/files"
 $files = @(
+    @("irs", "https://www.irs.gov/pub/irs-pdf/fw9.pdf", "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53"),
+    @("irssp", "https://www.irs.gov/pub/irs-pdf/fw9sp.pdf", "ee086e2aa83fb662723b5e2641d9487162a7a9fdc153a84df7c88aa5e1ab9d6c"),
     @("0", "$base/employeeguide.pdf", "911C8C2635A739E2255DAF91FDA3F703272B6E20352E39D4153BE1A360F1463E"),
     @("fmlasp", "$base/fmlasp.pdf", "5E971429F20A8FD476F0D7B2F165105F9B4D7AE1E0A3B42D6AF6748B99E47017"),
     @("minwagesp", "$base/minwagesp.pdf", "631E03B3300F34C430477A63989AAE43D6A0439AED931A589B10A441D2B8BD8E"),

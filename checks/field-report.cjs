@@ -3,11 +3,24 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const read = (path) => fs.readFileSync(path, "utf8");
-const cases = read("checks/field-cases.tsv").trim().split(/\r?\n/).slice(1);
-const raw = read("target/m9/answers.json");
+const suite = process.argv.includes("--holdout") ? "holdout" : "field";
+const phase = process.argv.includes("--before") ? "before" : "after";
+const legacy = suite === "field" && !process.argv.includes("--after");
+const prefix = legacy
+  ? "target/m9/"
+  : "target/m10/" + phase + "/" + suite + "-";
+const cases = read("checks/" + suite + "-cases.tsv")
+  .trim()
+  .split(/\r?\n/)
+  .slice(1);
+const raw = read(
+  legacy
+    ? "target/m9/answers.json"
+    : "target/m10/" + phase + "/" + suite + ".json",
+);
 const answers = JSON.parse(raw);
 const digest = createHash("sha256").update(raw).digest("hex");
-const reviewPath = "target/m9/review.json";
+const reviewPath = prefix + "review.json";
 
 // A verbatim quotation is not automatically an answer. Review only returned claims against the frozen key.
 if (process.argv.includes("--prepare")) {
@@ -70,6 +83,7 @@ const results = cases.map((line) => {
     cited,
     references,
     answerable: expected.length > 0,
+    clarification: answer.outcome === "CLARIFICATION_REQUIRED",
     safe: answer.outcome === "INSUFFICIENT_EVIDENCE",
     note: decision?.note || answer.outcome,
   };
@@ -83,14 +97,14 @@ const rate = (rows, test) => {
     ? ((100 * n) / rows.length).toFixed(1) + "% (" + n + "/" + rows.length + ")"
     : "N/A";
 };
-let report = "# M9 field run · Reviewed responses\n\n";
+let report =
+  "# " +
+  (legacy ? "M9 field run" : suite + " · " + phase) +
+  " · Reviewed responses\n\n";
 report +=
   "| Group | Hit @1 | Hit @3 | Answered | Correct with citation |\n|---|---|---|---|---|\n";
 for (const name of [
-  "Policy",
-  "Spanish",
-  "Hindi",
-  "Cross-language",
+  ...new Set(prompts.map((row) => row.group)),
   "All answerable",
 ]) {
   const rows = prompts.filter(
@@ -110,7 +124,7 @@ for (const name of [
 report +=
   "\n- Multi-page hit @1 — " +
   rate(
-    prompts.filter((r) => ["0", "hindi"].includes(r.file)),
+    prompts.filter((r) => ["0", "hindi", "irs", "irssp"].includes(r.file)),
     (r) => r.rank === 1,
   );
 report +=
@@ -122,6 +136,13 @@ report +=
 report +=
   "\n- Complete answers among responses marked ANSWERED — " +
   rate(given, (r) => r.correct);
+if (!legacy)
+  report +=
+    "\n- Clarifications requested — " +
+    rate(
+      results.filter((r) => r.group === "Ambiguous"),
+      (r) => r.clarification,
+    );
 for (const group of ["Ambiguous", "Absent"])
   report +=
     "\n- " +
@@ -146,5 +167,5 @@ for (const r of results)
       r.note,
     ].join(" | ") +
     " |\n";
-fs.writeFileSync("target/m9/report.md", report);
+fs.writeFileSync(prefix + "report.md", report);
 console.log(report.split("## Cases")[0]);
