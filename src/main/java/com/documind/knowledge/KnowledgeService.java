@@ -89,6 +89,10 @@ public class KnowledgeService {
                     turn.threadId(), turn.number(), question, result);
         }
         var ranked = HybridSearch.search(question, selection.passages(), scores.orElse(Map.of()));
+        if (request.revision() == null) {
+            var form = FormEvidence.find(question, selection.passages(), ranked);
+            if (form.handled()) return formAnswer(request, documents, turn, selection.partial(), mode, ranked, form);
+        }
         var hits = ranked.stream().limit(5).toList();
         List<Ranking> trace = new ArrayList<>();
         for (int i = 0; i < ranked.size(); i++) {
@@ -139,6 +143,35 @@ public class KnowledgeService {
         return new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
                 selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace,
                 turn.threadId(), turn.number(), question, null);
+    }
+
+    // A list number cannot answer a percentage question. If typed retrieval fails, abstain
+    // instead of passing the same incomplete excerpt to the more permissive model path.
+    private Answer formAnswer(Question request, List<Long> documents, ConversationMemory.Turn turn,
+                              boolean partial, String mode, List<HybridSearch.Hit> ranked, FormEvidence.Result result) {
+        var candidates = new ArrayList<>(ranked);
+        List<EvidenceAnswer.Claim> claims = List.of();
+        String outcome = "INSUFFICIENT_EVIDENCE";
+        if (result.ambiguous()) {
+            outcome = "CLARIFICATION_REQUIRED";
+            candidates.clear();
+        } else if (result.best() != null) {
+            var match = result.best();
+            // Put the selected source first without fabricating a BM25 or vector rank.
+            var selected = candidates.stream().filter(hit -> hit.source().equals(match.page())).findFirst()
+                    .orElse(new HybridSearch.Hit(match.page(), null, null, 0));
+            candidates.remove(selected);
+            candidates.addFirst(selected);
+            claims = List.of(new EvidenceAnswer.Claim(1, match.quote()));
+            outcome = "ANSWERED";
+        }
+        var hits = candidates.stream().limit(5).toList();
+        List<Ranking> trace = new ArrayList<>();
+        for (var hit : candidates) {
+            trace.add(new Ranking(hit.source().location(), hit.lexicalRank(), hit.vectorRank(), trace.size() + 1));
+        }
+        return new Answer(request.question().strip(), null, documents, mode + " + " + result.intent(), outcome,
+                partial, claims, hits, List.of(), trace, turn.threadId(), turn.number(), turn.query(), null);
     }
 
     private Answer save(long project, Answer response) {

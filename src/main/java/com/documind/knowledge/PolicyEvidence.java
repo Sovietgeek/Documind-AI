@@ -24,9 +24,11 @@ final class PolicyEvidence {
     private static Map<String,String> vocabulary() {
         Map<String,String> map = new HashMap<>();
         for (String group : List.of(
+                "withhold withholding withheld", "retener retiene retencion", "payment payments pagos",
+                "corporation corporations corporate", "sign signs signed signature", "requester recipient",
                 "store stores stored storing", "eligible eligibility", "employee employees personal", "employer employers empresa empleador",
                 "work works worked working", "request requests requested solicitada solicitado", "consecutive consecutivo",
-                "pay pays paid payment pago paga भुगतान cost costs", "leave licencia",
+                "pay pays paid pago paga भुगतान cost costs", "leave licencia",
                 "notice notify notification aviso avisar", "second segunda segundo", "opinion opiniones",
                 "care caregiver caring cuidar", "military militar servicemember", "diagnosis diagnostico",
                 "minimum minimo न्यूनतम", "federal संघीय", "wage wages salario वेतन", "hour hours hora horas घंटा घंटे",
@@ -39,12 +41,12 @@ final class PolicyEvidence {
         return map;
     }
 
-    private static String normalize(String text) {
+    static String normalize(String text) {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace("in a row", "consecutive"), Normalizer.Form.NFD)
                 .replaceAll("[\\u0300-\\u036f]", "");
     }
 
-    private static Set<String> concepts(String text) {
+    static Set<String> concepts(String text) {
         Set<String> terms = new HashSet<>();
         for (String word : normalize(text).split("[^\\p{L}\\p{M}\\d]+")) {
             if (!word.isBlank() && !STOP.contains(word)) terms.add(ALIASES.getOrDefault(word, word));

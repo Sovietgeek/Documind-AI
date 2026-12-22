@@ -3,20 +3,23 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const read = (path) => fs.readFileSync(path, "utf8");
-const suite = process.argv.includes("--holdout") ? "holdout" : "field";
+const fresh = process.argv.includes("--fresh");
+const root =
+  fresh || process.argv.includes("--m11") ? "target/m11/" : "target/m10/";
+const suite = fresh
+  ? "fresh"
+  : process.argv.includes("--holdout")
+    ? "holdout"
+    : "field";
 const phase = process.argv.includes("--before") ? "before" : "after";
 const legacy = suite === "field" && !process.argv.includes("--after");
-const prefix = legacy
-  ? "target/m9/"
-  : "target/m10/" + phase + "/" + suite + "-";
+const prefix = legacy ? "target/m9/" : root + phase + "/" + suite + "-";
 const cases = read("checks/" + suite + "-cases.tsv")
   .trim()
   .split(/\r?\n/)
   .slice(1);
 const raw = read(
-  legacy
-    ? "target/m9/answers.json"
-    : "target/m10/" + phase + "/" + suite + ".json",
+  legacy ? "target/m9/answers.json" : root + phase + "/" + suite + ".json",
 );
 const answers = JSON.parse(raw);
 const digest = createHash("sha256").update(raw).digest("hex");
@@ -124,7 +127,9 @@ for (const name of [
 report +=
   "\n- Multi-page hit @1 — " +
   rate(
-    prompts.filter((r) => ["0", "hindi", "irs", "irssp"].includes(r.file)),
+    prompts.filter(
+      (r) => fresh || ["0", "hindi", "irs", "irssp"].includes(r.file),
+    ),
     (r) => r.rank === 1,
   );
 report +=
