@@ -52,3 +52,16 @@ Run **Compare** on two or more PDFs. A saved comparison from before this feature
 4. “Pets are permitted” and “Pets are allowed” share a normalized meaning. A model-only conflict suggestion goes to review. Different units, dates or bounds can prevent a direct match. The detector cannot infer every exception, effective date or section heading from a single sentence. Inspect both pages before relying on a finding.
 
 Regression coverage lives in [ContradictionDetectorTest](../src/test/java/com/documind/knowledge/ContradictionDetectorTest.java) and [the browser check](../checks/account-workspace.cjs).
+
+## PDF versions and automatic answer checks
+
+In Library, open the version button beside an indexed PDF and choose **Upload new version**. A normal upload creates a separate document. Version history opens the original files and the report for each update. The report preserves the evidence available at that time, even if the same document is revised again.
+
+### How a revision reaches a chat
+
+1. The existing upload pipeline stores and indexes a new file under its own ID. The frontend calls the project's versions endpoint with the old and new IDs. [PdfVersions](../src/main/java/com/documind/knowledge/PdfVersions.java) checks access to the project and both files and rejects branching or reusing a published version.
+2. The dependency is the full list of PDF IDs selected for a saved question in this project. Even an uncited PDF can gain a relevant clause. Unrelated turns are skipped. Each affected PDF question or comparison reruns with the original standalone query and the replacement ID in the same position.
+3. Inference runs outside database locks. A short transaction locks the project, checks the saved set again, writes both snapshots to answer_rechecks and updates the existing turns in place. A concurrent change aborts publication. The upload is separate, so a failed publication can leave the new file in the library. Retry from the same session if needed.
+4. The latest chat uses refreshed evidence. [VersionHistory](src/VersionHistory.jsx) uses immutable snapshots to open both page references. A change means quoted text or aligned comparison content changed. A page move or ranking change alone keeps the same answer. Unverified results require review. A previously unanswered question can gain new evidence.
+
+Revalidation is synchronous and limited to the current project's PDF chat. Long histories increase latency. Replaying the saved query preserves the original interpretation of follow-ups. It cannot correct a mistaken earlier interpretation. Evidence changes can also result from model selection, so inspect the cited pages before relying on the result.

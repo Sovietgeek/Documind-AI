@@ -8,6 +8,7 @@ import {
   Files,
   Folder,
   Layers,
+  History,
   LogOut,
   Menu,
   MessageSquare,
@@ -18,12 +19,16 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import VersionHistory, { lineage } from "./VersionHistory";
 import Comparison from "./Comparison";
 import Landscape from "./Landscape";
 import Reader from "./Reader";
 import { ThemeButton } from "./ThemeButton";
 import {
   library,
+  versionsFor,
+  reportFor,
+  publishVersion,
   uploadPdf,
   original,
   personalProject,
@@ -35,7 +40,18 @@ import {
 } from "./api";
 import "./workspace.css";
 
-function SourceAnswer({ answer, documents, preview }) {
+// Highlight tokens unique to this version without altering the text sent to the PDF reader.
+function changedText(text, other) {
+  if (!other) return text;
+  const words = new Set(other.claims.flatMap((c) => c.text.split(/\s+/)));
+  return text
+    .split(/(\s+)/)
+    .map((word, index) =>
+      word.trim() && !words.has(word) ? <mark key={index}>{word}</mark> : word,
+    );
+}
+
+function SourceAnswer({ answer, documents, preview, other }) {
   // Citation numbers refer to the original ranked hits, starting at one.
   // Never guess a page from the answer text or the filename.
   const supported = answer.outcome === "ANSWERED";
@@ -73,7 +89,7 @@ function SourceAnswer({ answer, documents, preview }) {
         const doc = documents.find((d) => d.id === source?.documentId);
         return (
           <div className="answer" key={i}>
-            {claim.text}
+            {changedText(claim.text, other)}
             <div>
               {doc && source.pageNumber ? (
                 <button
@@ -99,7 +115,16 @@ function SourceAnswer({ answer, documents, preview }) {
 }
 
 export default function Workspace({ email, exit, theme }) {
-  const [documents, setDocuments] = useState([]);
+  const [allFiles, setDocuments] = useState([]);
+  const [versions, setVersions] = useState([]);
+  const [current, setCurrent] = useState(null);
+  const [report, setReport] = useState({ id: null, items: [] });
+  const replacing = useRef(null);
+  const [pendingVersion, setPendingVersion] = useState(null);
+  // Keep retired PDFs available to the reader, but out of new questions.
+  const documents = allFiles.filter(
+    (file) => !versions.some((v) => v.previousId === file.id),
+  );
   const [selected, select] = useState([]);
   const [history, setHistory] = useState([]);
   const [compare, setCompare] = useState(false);
@@ -134,8 +159,16 @@ export default function Workspace({ email, exit, theme }) {
     run("Opening your library…", async () => {
       const docs = await library();
       setDocuments(docs);
-      select(docs.slice(0, 6).map((d) => d.id));
+
       project.current = await personalProject();
+      const links = await versionsFor(project.current.id);
+      setVersions(links);
+      select(
+        docs
+          .filter((doc) => !links.some((v) => v.previousId === doc.id))
+          .slice(0, 6)
+          .map((doc) => doc.id),
+      );
       setHistory(await threadsFor(project.current.id));
     });
   }
@@ -165,13 +198,51 @@ export default function Workspace({ email, exit, theme }) {
       open({ doc: { ...doc, file }, index: page - 1, line });
     });
   }
+  function chooseFile(previous = null) {
+    replacing.current = previous;
+    fileInput.current.click();
+  }
+  function showVersions(id) {
+    setCurrent(id);
+    navigate("Versions");
+    loadReport(id);
+  }
+  function loadReport(id) {
+    setReport({ id: null, items: [] });
+    if (versions.some((v) => v.currentId === id)) {
+      run("Opening changes…", async () => {
+        setReport({ id, items: await reportFor(project.current.id, id) });
+      });
+    }
+  }
+  // Upload and publication are separate requests. Retry a failed check without uploading duplicate bytes.
+  async function linkVersion(previous, doc) {
+    setBusy("Rechecking saved answers and comparisons…");
+    const items = await publishVersion(project.current.id, previous, doc.id);
+    setVersions((links) => [
+      { previousId: previous, currentId: doc.id },
+      ...links,
+    ]);
+    setCurrent(doc.id);
+    setReport({ id: doc.id, items });
+    select([doc.id]);
+    setTurns([]);
+    navigate("Versions");
+    setPendingVersion(null);
+  }
   function upload(event) {
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    const previous = replacing.current;
     run("Reading and indexing " + file.name + "…", async () => {
       const doc = await uploadPdf(file);
       setDocuments((current) => [doc, ...current]);
+      if (previous && doc.status === "INDEXED") {
+        setPendingVersion({ previous, doc });
+        await linkVersion(previous, doc);
+        return;
+      }
       select([doc.id]);
       navigate("Home");
       if (doc.status === "FAILED")
@@ -194,7 +265,7 @@ export default function Workspace({ email, exit, theme }) {
   }
   function ask() {
     if (busy || (!compare && !question.trim())) return;
-    if (!documents.length) return fileInput.current.click();
+    if (!documents.length) return chooseFile();
     if (selected.length < (compare ? 2 : 1)) return show(true);
     const text = question.trim() || "Compare selected PDFs";
     run(compare ? "Comparing PDFs…" : "Searching your documents…", async () => {
@@ -256,7 +327,7 @@ export default function Workspace({ email, exit, theme }) {
         <button
           title="Upload PDF"
           disabled={!!busy}
-          onClick={() => fileInput.current.click()}
+          onClick={() => chooseFile()}
         >
           <Paperclip />
         </button>
@@ -315,6 +386,13 @@ export default function Workspace({ email, exit, theme }) {
             </span>
           </button>
           <span className="date">{doc.date}</span>
+          <button
+            title="Version history"
+            disabled={!!busy || doc.status !== "INDEXED"}
+            onClick={() => showVersions(doc.id)}
+          >
+            <History /> v{lineage(doc.id, versions).length}
+          </button>
           <button
             title="Ask about this PDF"
             disabled={!!busy}
@@ -428,7 +506,7 @@ export default function Workspace({ email, exit, theme }) {
           <button
             className="upload"
             disabled={!!busy}
-            onClick={() => fileInput.current.click()}
+            onClick={() => chooseFile()}
           >
             <Upload />
             Upload
@@ -448,7 +526,35 @@ export default function Workspace({ email, exit, theme }) {
           </div>
         )}
         <main className={view === "Chat" ? "thread" : ""}>
-          {view === "Chat" ? (
+          {view === "Versions" ? (
+            <VersionHistory
+              current={current}
+              versions={versions}
+              documents={allFiles}
+              report={report}
+              busy={!!busy}
+              preview={preview}
+              upload={() => chooseFile(current)}
+              loadReport={loadReport}
+              back={() => navigate("Library")}
+              retry={
+                pendingVersion?.previous === current
+                  ? () =>
+                      run("Retrying…", () =>
+                        linkVersion(current, pendingVersion.doc),
+                      )
+                  : null
+              }
+              renderAnswer={(answer, other) => (
+                <SourceAnswer
+                  answer={answer}
+                  other={other}
+                  documents={allFiles}
+                  preview={preview}
+                />
+              )}
+            />
+          ) : view === "Chat" ? (
             <>
               <div className="conversation">
                 {turns.map((item, i) => (
@@ -503,10 +609,7 @@ export default function Workspace({ email, exit, theme }) {
                         ),
                   )
                 : !busy && (
-                    <button
-                      className="addFirst"
-                      onClick={() => fileInput.current.click()}
-                    >
+                    <button className="addFirst" onClick={() => chooseFile()}>
                       <Upload />
                       Upload your first PDF
                     </button>

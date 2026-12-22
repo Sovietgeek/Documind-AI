@@ -60,6 +60,19 @@ public class KnowledgeService {
         }
         var selection = corpus.load(project, request.revision(), documents);
         var turn = memory.prepare(project, request, documents);
+        return save(project, evaluate(request, documents, selection, turn, comparing));
+    }
+
+    // Replay the original standalone query. Rewriting it against today's chat would change its meaning.
+    Answer recheck(long project, Answer old, List<Long> documents) {
+        String query = old.resolvedQuestion() == null ? old.question() : old.resolvedQuestion();
+        var turn = new ConversationMemory.Turn(old.threadId(), old.turnNumber(), query);
+        var request = new Question(old.question(), null, documents, null, null, old.comparison() != null);
+        return evaluate(request, documents, corpus.load(project, null, documents), turn, old.comparison() != null);
+    }
+
+    private Answer evaluate(Question request, List<Long> documents, KnowledgeCorpus.Selection selection,
+                            ConversationMemory.Turn turn, boolean comparing) {
         String question = turn.query();
         var scores = embeddings.provider().equals("local") ? Optional.<Map<String, Double>>empty()
                 : model.bounded(() -> similarities(question, selection));
@@ -67,9 +80,9 @@ public class KnowledgeService {
         if (comparing) {
             var result = comparison.compare(documents, selection.passages(), scores.orElse(Map.of()), question);
             String status = result.rows().isEmpty() ? "INSUFFICIENT_EVIDENCE" : "COMPARED";
-            return save(project, new Answer(request.question().strip(), null, documents, mode, status,
+            return new Answer(request.question().strip(), null, documents, mode, status,
                     selection.partial(), List.of(), List.of(), List.of(), List.of(),
-                    turn.threadId(), turn.number(), question, result));
+                    turn.threadId(), turn.number(), question, result);
         }
         var ranked = HybridSearch.search(question, selection.passages(), scores.orElse(Map.of()));
         var hits = ranked.stream().limit(5).toList();
@@ -107,10 +120,9 @@ public class KnowledgeService {
                 }
             }
         }
-        var response = new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
+        return new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
                 selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace,
                 turn.threadId(), turn.number(), question, null);
-        return save(project, response);
     }
 
     private Answer save(long project, Answer response) {
@@ -131,6 +143,15 @@ public class KnowledgeService {
         }
         db.sql("SELECT id FROM projects WHERE id = ? FOR SHARE").param(project)
                 .query(Long.class).optional().orElseThrow(() -> KnowledgeCorpus.invalid("Project was removed."));
+        // A version can be published while inference runs. Never append a turn to a retired scope.
+        if (response.revision() == null) {
+            for (long id : response.documents()) {
+                if (!db.sql("SELECT current_id FROM pdf_versions WHERE project_id = ? AND previous_id = ? FOR SHARE")
+                        .params(project, id).query(Long.class).list().isEmpty()) {
+                    throw KnowledgeCorpus.invalid("A PDF has changed. Refresh and reopen the chat.");
+                }
+            }
+        }
         db.sql("""
                 INSERT INTO project_answers(project_id, revision_id, question, document_ids, response_json,
                                             thread_id, turn_number)

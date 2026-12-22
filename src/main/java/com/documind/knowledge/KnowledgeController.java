@@ -14,11 +14,28 @@ public class KnowledgeController {
     private final DriftDrafts drafts;
 
     private final ConversationMemory memory;
+    private final PdfVersions versions;
 
-    KnowledgeController(KnowledgeService knowledge, DriftDrafts drafts, ConversationMemory memory) {
+    KnowledgeController(KnowledgeService knowledge, DriftDrafts drafts, ConversationMemory memory, PdfVersions versions) {
+        this.versions = versions;
         this.memory = memory;
         this.knowledge = knowledge;
         this.drafts = drafts;
+    }
+
+    @GetMapping("/versions")
+    public List<PdfVersions.Update> versions(@PathVariable long project) {
+        return versions.list(project);
+    }
+
+    @PostMapping("/versions")
+    public List<PdfVersions.Review> publish(@PathVariable long project, @RequestBody PdfVersions.Update update) {
+        return versions.publish(project, update);
+    }
+
+    @GetMapping("/versions/{current}")
+    public List<PdfVersions.Review> report(@PathVariable long project, @PathVariable long current) {
+        return versions.report(project, current);
     }
 
     @PostMapping("/questions")

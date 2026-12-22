@@ -94,6 +94,18 @@ Returns the current owner's PDF with caching disabled. Missing or inaccessible I
 
 ## KnowledgeController
 
+### com.documind.knowledge.KnowledgeController.versions(long)
+
+`GET /api/v1/projects/{project}/versions`
+
+### com.documind.knowledge.KnowledgeController.publish(long, PdfVersions.Update)
+
+`POST /api/v1/projects/{project}/versions`
+
+### com.documind.knowledge.KnowledgeController.report(long, long)
+
+`GET /api/v1/projects/{project}/versions/{current}`
+
 ### com.documind.knowledge.KnowledgeController.ask(long, KnowledgeService.Question)
 
 `POST /api/v1/projects/{project}/questions`

@@ -133,3 +133,9 @@ export const askPdfs = (id, question, documents, previous, compare) =>
       compare,
     },
   });
+
+export const versionsFor = (id) => request("/projects/" + id + "/versions");
+export const reportFor = (id, current) =>
+  request("/projects/" + id + "/versions/" + current);
+export const publishVersion = (id, previousId, currentId) =>
+  request("/projects/" + id + "/versions", { body: { previousId, currentId } });

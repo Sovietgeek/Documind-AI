@@ -93,7 +93,9 @@ export default function Account() {
           );
       })
       .finally(() => {
-        if (active) show("Welcome");
+        // A slow session check must not close a form the visitor has already opened.
+        if (active)
+          show((current) => (current === "loading" ? "Welcome" : current));
       });
     return () => {
       active = false;

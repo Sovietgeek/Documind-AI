@@ -57,6 +57,12 @@ public class RemovalService {
                 DELETE a FROM project_answers a JOIN projects p ON a.project_id = p.id
                 WHERE p.owner_id = ? AND JSON_CONTAINS(a.document_ids, CAST(? AS JSON))
                 """).params(owner, Long.toString(id)).update();
+        // A historical report can still cite this PDF even after a later version replaced it.
+        db.sql("""
+                DELETE r FROM answer_rechecks r JOIN projects p ON r.project_id = p.id
+                WHERE p.owner_id = ? AND (JSON_CONTAINS(r.before_json, CAST(? AS JSON), '$.documents')
+                    OR JSON_CONTAINS(r.after_json, CAST(? AS JSON), '$.documents'))
+                """).params(owner, Long.toString(id), Long.toString(id)).update();
         db.sql("DELETE FROM conversations WHERE document_id = ? AND user_id = ?").params(id, owner).update();
         db.sql("DELETE FROM documents WHERE id = ? AND user_id = ?").params(id, owner).update();
     }

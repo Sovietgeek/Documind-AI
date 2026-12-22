@@ -119,11 +119,13 @@ async function check() {
     await click("New chat");
     assert.equal(await page.locator(".turn").count(), 0);
     await checkComparison(browser, page, click);
+    const reportUrl = await checkVersion(browser, page, click);
     await click("Sign out");
     await page.waitForSelector("#email");
     await signIn(randomUUID() + "@example.org", true);
     assert.equal(await page.locator(".filename").count(), 0);
     assert.equal((await page.request.get(threadUrl)).status(), 404);
+    assert.equal((await page.request.get(reportUrl)).status(), 404);
     assert.equal(await page.locator(".history button").count(), 0);
     assert.equal(
       (
@@ -266,5 +268,82 @@ async function checkComparison(browser, page, click) {
   console.log(
     "Verified comparison, changed values, shared text, both PDF pages and saved results.",
   );
+}
+async function checkVersion(browser, page, click) {
+  await click("Library");
+  const policy = page.locator(".file").filter({ hasText: "Policy-20.pdf" });
+  await policy.locator('[title="Ask about this PDF"]').click();
+  await page.fill("textarea", "What is the annual leave?");
+  const pending = page.waitForResponse((r) => r.url().endsWith("/questions"), {
+    timeout: 120000,
+  });
+  await click("Send question");
+  const response = await pending;
+  const old = await response.json();
+  assert.equal(old.outcome, "ANSWERED");
+  await click("Library");
+  await policy.locator('[title="Version history"]').click();
+
+  const printer = await browser.newPage();
+  await printer.setContent(
+    "<p>Annual leave is 30 days.</p><p style='break-before:page'>Employees receive health insurance. Pets are permitted.</p>",
+  );
+  const chooser = page.waitForEvent("filechooser");
+  await click("Upload new version");
+  const publication = page.waitForResponse(
+    (r) => r.url().endsWith("/versions") && r.request().method() === "POST",
+    { timeout: 240000 },
+  );
+  await (
+    await chooser
+  ).setFiles({
+    name: "Revised.pdf",
+    mimeType: "application/pdf",
+    buffer: await printer.pdf(),
+  });
+  await printer.close();
+  const published = await publication;
+  const reports = await published.json();
+  assert.ok(published.ok(), JSON.stringify(reports).slice(0, 300));
+  // Only three comparisons and the new policy question used this file.
+  assert.equal(reports.length, 4);
+  const updated = reports.find((r) => r.after.threadId === old.threadId);
+  assert.equal(updated.verdict, "CHANGED");
+  assert.equal(updated.after.turnNumber, old.turnNumber);
+  const article = page
+    .locator(".report article")
+    .filter({ hasText: old.question });
+  await article.waitFor();
+  assert.match(await article.innerText(), /20 days/);
+  assert.match(await article.innerText(), /30 days/);
+  for (const [index, number] of [
+    [0, 2],
+    [1, 1],
+  ]) {
+    await article.locator(".cite").nth(index).click();
+    await page.waitForSelector(".paper canvas");
+    assert.ok(
+      (await page.locator(".reader").innerText()).includes(number + " / 2"),
+    );
+    await click("Close preview");
+  }
+  await page.reload();
+  await page
+    .locator(".file")
+    .filter({ hasText: "Revised.pdf" })
+    .locator('[title="Version history"]')
+    .click();
+  await article.waitFor();
+  await page
+    .locator(".history button")
+    .filter({ hasText: old.question })
+    .first()
+    .click();
+  await page.locator(".conversation .answer").first().waitFor();
+  assert.match(await page.locator(".conversation").innerText(), /30 days/);
+  console.log(
+    "Verified automatic rechecks, scope isolation, old and new pages, saved report and updated chat.",
+  );
+  return published.url() + "/" + updated.after.documents[0];
 }
 check();
