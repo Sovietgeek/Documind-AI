@@ -104,9 +104,15 @@ public class KnowledgeService {
                     outcome = "ANSWERED";
                 } else {
                     // Keep the original prompt order. Use reranking only after an abstention.
-                    var fallback = SentenceRanker.order(context.choices(), question).stream()
-                            .filter(c -> SentenceRanker.strongMatch(question, c.text())).findFirst();
-                    if (fallback.isPresent()) {
+                    var ordered = SentenceRanker.order(context.choices(), question);
+                    var direct = ordered.stream().filter(c -> request.revision() == null
+                            && SentenceRanker.directAnswer(question, c.text())).toList();
+                    var fallback = ordered.stream().filter(c -> SentenceRanker.strongMatch(question, c.text())).findFirst();
+                    // Do not pick one side when multiple distinct excerpts could answer the question.
+                    if (direct.stream().map(EvidenceAnswer.Claim::text).distinct().count() == 1) {
+                        claims = List.of(direct.getFirst());
+                        outcome = "ANSWERED";
+                    } else if (direct.isEmpty() && fallback.isPresent()) {
                         var candidate = fallback.get();
                         claims = List.of(candidate);
                         var span = model.generate(

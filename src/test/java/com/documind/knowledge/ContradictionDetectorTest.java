@@ -18,6 +18,8 @@ class ContradictionDetectorTest {
     @ParameterizedTest
     @CsvSource({
             "Annual leave is 20 days.,Annual leave is 25 days.,FIXED_AMOUNT",
+            "The upload quota is 4 gigabytes.,The upload quota is 8 GB.,FIXED_AMOUNT",
+            "The notice period lasts 2 weeks.,Staff must provide 3 weeks of notice.,FIXED_AMOUNT",
             "The fee is $100.,The fee is $120.,FIXED_AMOUNT",
             "Remote work is allowed.,Remote work is prohibited.,PERMISSION",
             "Pets are permitted.,Pets are not permitted.,PERMISSION",
@@ -32,6 +34,8 @@ class ContradictionDetectorTest {
     @ParameterizedTest
     @CsvSource({
             "Staff receive 20 days.,Interns receive 25 days.",
+            "The notice period is 2 weeks.,Contractors must give 3 weeks of notice.",
+            "The upload quota is 4 GB.,The upload quota is 4096 MB.",
             "Annual leave is 20 days.,Annual leave is 4 weeks.",
             "Annual leave is at least 20 days.,Annual leave is 25 days.",
             "Leave in 2025 is 20 days.,Leave in 2026 is 25 days.",

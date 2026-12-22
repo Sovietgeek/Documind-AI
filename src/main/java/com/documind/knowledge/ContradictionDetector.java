@@ -22,8 +22,14 @@ final class ContradictionDetector {
     private static final Pattern FIXED_AMOUNT = Pattern.compile(
             "^.+\\b(?:is|are|equals|costs|receive|receives|get|gets|provides|includes|lasts|pay|pays|entitled to)"
             + " (?:exactly )?(?:[$₹€£]|(?:usd|inr|eur|gbp) )?#"
-            + "(?:%| (?:days?|weeks?|months?|years?|hours?|minutes?|dollars?|rupees?|usd|inr|eur|gbp|percent))?"
+            + "(?:%| (?:days?|weeks?|months?|years?|hours?|minutes?|bytes?|kb|mb|gb|tb|kib|mib|gib|tib|dollars?|rupees?|usd|inr|eur|gbp|percent))?"
             + "(?: (?:annually|monthly|per (?:day|week|month|year)))?$");
+    // Match equivalent duration constructions before treating "must" as a binary obligation.
+    private static final Pattern PERIOD = Pattern.compile(
+            "^(?:the )?([a-z ]+) period (?:is|lasts) (\\d+) (days?|weeks?|months?|years?)$");
+    private static final Pattern DURATION = Pattern.compile(
+            "^(employees|staff|workers) must (?:give|provide) (\\d+) (days?|weeks?|months?|years?) of ([a-z ]+)$");
+
     private static final Pattern PERMISSION = Pattern.compile(
             "^(.+) (?:is|are) (allowed|permitted|prohibited|forbidden|not allowed|not permitted)( .*)?$");
     private static final Pattern OBLIGATION = Pattern.compile("^(.+) must (not )?(.+)$");
@@ -59,6 +65,14 @@ final class ContradictionDetector {
     private static Fact parse(String text) {
         String clause = text.toLowerCase(Locale.ROOT).strip().replaceAll("\\s+", " ").replaceFirst("[.!]$", "");
         if (AMBIGUOUS.matcher(clause).find()) return null;
+        // In an employee policy, unqualified periods and general staff requirements share a scope.
+        // Specific groups (e.g. contractors), extra conditions and different units stay separate.
+        var period = PERIOD.matcher(clause);
+        if (period.matches()) return duration(period.group(1), period.group(2), period.group(3));
+        var duration = DURATION.matcher(clause);
+        if (duration.matches()) return duration(duration.group(4), duration.group(2), duration.group(3));
+        clause = clause.replaceAll("\\bgigabytes?\\b", "gb").replaceAll("\\bmegabytes?\\b", "mb")
+                .replaceAll("\\bterabytes?\\b", "tb").replaceAll("\\bkilobytes?\\b", "kb");
         var permission = PERMISSION.matcher(clause);
         if (permission.matches() && !permission.group(1).contains(" not ")) {
             String action = permission.group(1) + (permission.group(3) == null ? "" : permission.group(3));
@@ -82,6 +96,11 @@ final class ContradictionDetector {
         String frame = number.replaceFirst("#");
         if (!FIXED_AMOUNT.matcher(frame).matches() || frame.matches(".*\\d.*")) return null;
         return new Fact(frame, value, "FIXED_AMOUNT");
+    }
+
+    private static Fact duration(String subject, String amount, String unit) {
+        return new Fact(subject.strip() + " period in " + unit.replaceFirst("s$", ""),
+                new BigDecimal(amount).toPlainString(), "FIXED_AMOUNT");
     }
 
     private ContradictionDetector() {}

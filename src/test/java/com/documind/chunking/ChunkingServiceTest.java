@@ -23,6 +23,17 @@ class ChunkingServiceTest {
 			.getEncoding(EncodingType.CL100K_BASE);
 
 	@Test
+	void keepsShortStatementsAndValuesWithTheirOriginalPages() {
+		var settings = new ChunkingProperties(80, 5, 10, 20, 8, "CL100K_BASE");
+		var service = new ChunkingService(settings, new TokenCounter(settings));
+		var chunks = service.chunk(List.of(new ChunkingService.PageText(1, "Page 1"),
+				new ChunkingService.PageText(2, "Dogs are welcome."),
+				new ChunkingService.PageText(3, "Fee: $6"),
+				new ChunkingService.PageText(4, "123")));
+		assertThat(chunks).extracting(ChunkDraft::pageNumber).containsExactly(2, 3);
+	}
+
+	@Test
 	void splitsEachPageAndPreservesOneBasedPageNumbers() {
 		ChunkingService service = service(100, 10, 0, 100);
 		String pageOne = "Page one " + UUID.randomUUID();

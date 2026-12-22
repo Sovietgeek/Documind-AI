@@ -15,6 +15,16 @@ class HybridSearchTest {
             new Passage("c", "policy", "delete account"));
 
     @Test
+    void allowsDirectExcerptsOnlyForSupportedQuestionTypes() {
+        assertThat(SentenceRanker.directAnswer("How long is the trial period?", "The trial period is 7 days.")).isTrue();
+        assertThat(SentenceRanker.directAnswer("Who must sign invoices?", "Managers must sign invoices.")).isTrue();
+        assertThat(SentenceRanker.directAnswer("Are bags allowed?", "Bags are not allowed.")).isTrue();
+        assertThat(SentenceRanker.directAnswer("Who approves travel?", "Travel is reimbursed.")).isFalse();
+        assertThat(SentenceRanker.directAnswer("How many days of paid leave?", "Paid leave starts on day 2.")).isFalse();
+        assertThat(SentenceRanker.directAnswer("How long is the trial period?", "The trial period costs $7.")).isFalse();
+    }
+
+    @Test
     void rerankingMovesSpecificSentencesWithoutChangingCitations() {
         var generic = new EvidenceAnswer.Claim(1, "Page numbers are preserved.");
         var specific = new EvidenceAnswer.Claim(4, "Uploads are validated by size.");
