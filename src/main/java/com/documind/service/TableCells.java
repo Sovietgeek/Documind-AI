@@ -57,6 +57,7 @@ final class TableCells {
         var lines = raw.lines().map(s -> s.strip().replaceAll("\\s+", " "))
                 .filter(s -> !s.isEmpty()).toList();
         var cells = new ArrayList<String>();
+        PeriodTable.extract(lines, cells);
         comparative(lines, cells);
         limits(lines, cells);
         for (int i = 1; i < lines.size(); i++) {

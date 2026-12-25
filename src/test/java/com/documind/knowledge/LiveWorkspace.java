@@ -18,7 +18,8 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Local-only HTTP client. A fresh session and project isolate each evaluation. */
 final class LiveWorkspace {
-    private static final String BASE = "http://127.0.0.1:8081";
+    private static final String BASE = Boolean.getBoolean("quality.baseline")
+            ? "http://127.0.0.1:18842" : "http://127.0.0.1:8081";
     private final HttpClient client = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
     private final JsonMapper json = JsonMapper.builder().build();
     private String csrf;

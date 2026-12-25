@@ -105,6 +105,15 @@ public class KnowledgeService {
         // Only PDF passages use the multilingual reranker. Keep source-code evidence unchanged.
         var candidates = request.revision() == null
                 ? PolicyEvidence.rank(question, context.choices()) : List.<PolicyEvidence.Candidate>of();
+        if (scores.isPresent() && candidates.size() > 1) {
+            var shortlist = candidates.stream().limit(8).toList();
+            var rescored = model.bounded(() -> EvidenceVerifier.rerank(shortlist, embeddings.embedQuery(question),
+                    embeddings.embedPassages(shortlist.stream().map(c -> c.claim().text()).toList())));
+            if (rescored.isPresent()) {
+                candidates = rescored.get();
+                mode += " + semantic rerank";
+            }
+        }
         if (PolicyEvidence.confident(candidates)) {
             claims = List.of(candidates.getFirst().claim());
             outcome = "ANSWERED";
@@ -139,6 +148,11 @@ public class KnowledgeService {
                     }
                 }
             }
+        }
+        // Model and fallback paths must meet the same evidence checks as ranked sentences.
+        if (request.revision() == null && claims.stream().anyMatch(c -> !EvidenceVerifier.supports(question, c.text()))) {
+            outcome = "INSUFFICIENT_EVIDENCE";
+            claims = List.of();
         }
         return new Answer(request.question().strip(), request.revision(), documents, mode, outcome,
                 selection.partial(), claims, hits, differences(request.revision(), hits, selection.passages()), trace,

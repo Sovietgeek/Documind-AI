@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 
 const [suite, input, review] = process.argv.slice(2);
-if (!['company', 'independent', 'blind'].includes(suite) || !input) {
+if (!['company', 'independent', 'blind', 'transfer', 'holdback'].includes(suite) || !input) {
     throw Error('Expected suite, answers path and optionally a review path');
 }
 const read = path => fs.readFileSync(path, 'utf8');

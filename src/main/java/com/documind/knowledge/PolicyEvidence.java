@@ -68,6 +68,7 @@ final class PolicyEvidence {
         if (query.isEmpty()) return List.of();
         var ranked = new ArrayList<Candidate>();
         for (var claim : choices) {
+            if (!EvidenceVerifier.supports(question, claim.text())) continue;
             String text = normalize(claim.text());
             // Flattened diagrams often concatenate multiple branches without punctuation.
             // Prefer a complete prose sentence instead of citing contradictory paths together.

@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 /** Match complete, page-local cells and explicit dates or amounts before free-text ranking. */
 final class StructuredEvidence {
-    private static final Pattern CELL = Pattern.compile("Cell \\| ([^|\\n]+) \\| ([^|\\n]+) \\| ([£$€]-?[\\d,]+(?:\\.\\d+)?(?: million)?)");
+    private static final Pattern CELL = Pattern.compile("Cell \\| ([^|\\n]+) \\| ([^|\\n]+) \\| ([£$€]?-?[\\d,]+(?:\\.\\d+)?(?: million)?)");
     private static final Pattern DATE = Pattern.compile("(?i)\\d{1,2}.{0,5}(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* 20\\d\\d");
     private static final Pattern MONEY = Pattern.compile("[£$€][\\d,]+|[\\d,]+ (?:GBP|USD|EUR)");
     private static final Pattern CLOCK = Pattern.compile("(?i)\\d{1,2}:\\d\\d\\s*[ap]\\.?m\\.?");
@@ -39,6 +39,7 @@ final class StructuredEvidence {
                 if (row.isEmpty() || !row.stream().allMatch(w -> (" " + q + " ").contains(" " + w + " "))) continue;
                 if (!q.contains(period) && !q.contains(period.replaceFirst(" (20\\d\\d)$", " of $1"))) continue;
                 if (q.matches(".*\\b(change|difference|increase|decrease|compare|ratio|growth|total of)\\b.*")) continue;
+                if (!EvidenceVerifier.supports(question, cells.group())) continue;
                 matches.put(cells.group(), new FormEvidence.Match(page, cells.group(), 1));
             }
         }

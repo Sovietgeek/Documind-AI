@@ -56,7 +56,8 @@ public class PdfExtractionService {
 					}
 				}
 				String content = normalize(raw);
-				if (raw.contains("...") || raw.contains("Up to ") || raw.contains("Excesses") || raw.contains("Change")) {
+				if (raw.contains("...") || raw.contains("Up to ") || raw.contains("Excesses") || raw.contains("Change")
+						|| raw.contains("Ended")) {
 					// A separate spatial pass keeps table headers aligned without reordering prose.
 					var spatial = new PDFTextStripper();
 					spatial.setSortByPosition(true);
