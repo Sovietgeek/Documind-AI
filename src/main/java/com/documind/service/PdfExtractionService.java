@@ -56,15 +56,15 @@ public class PdfExtractionService {
 					}
 				}
 				String content = normalize(raw);
-				if (raw.contains("...") || raw.contains("Up to ") || raw.contains("Excesses") || raw.contains("Change")
-						|| raw.contains("Ended")) {
-					// A separate spatial pass keeps table headers aligned without reordering prose.
-					var spatial = new PDFTextStripper();
-					spatial.setSortByPosition(true);
+				if (raw.chars().filter(Character::isDigit).limit(2).count() == 2) {
+					// Coordinate extraction runs independently of the publisher's reading order.
+					var spatial = new SpatialRows();
 					spatial.setStartPage(pageNumber);
 					spatial.setEndPage(pageNumber);
 					String cells = TableCells.extract(spatial.getText(document));
+					String grid = spatial.extractRows();
 					if (!cells.isEmpty()) content = cells + "\n" + content;
+					if (!grid.isEmpty()) content += "\n" + grid;
 				}
 				hasText = hasText || !content.isBlank();
 				pages.add(new ExtractedPage(pageNumber, content));

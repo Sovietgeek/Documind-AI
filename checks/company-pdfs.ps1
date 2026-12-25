@@ -1,6 +1,13 @@
-param([switch]$Independent, [switch]$Blind, [switch]$Transfer, [switch]$Holdback)
-$suite = if ($Holdback) { "holdback" } elseif ($Transfer) { "transfer" } elseif ($Blind) { "blind" } elseif ($Independent) { "independent" } else { "company" }
-$folder = if ($Independent -or $Blind -or $Transfer -or $Holdback) { "m14" } else { "m12" }
+param([switch]$Independent, [switch]$Blind, [switch]$Transfer, [switch]$Holdback,
+      [switch]$Spatial, [switch]$Unseen, [switch]$Reserve)
+$suite = "company"
+foreach ($name in "reserve", "unseen", "spatial", "holdback", "transfer", "blind", "independent") {
+    if ($PSBoundParameters[$name]) {
+        $suite = $name
+        break
+    }
+}
+$folder = if ($suite -eq "company") { "m12" } else { "m14" }
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot "../target/$folder"
 New-Item -ItemType Directory -Path $root -Force | Out-Null

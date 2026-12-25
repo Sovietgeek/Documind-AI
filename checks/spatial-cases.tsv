@@ -1,0 +1,13 @@
+id	file	group	question	page	key
+01	amzn	Narrative	What were fourth quarter 2024 net sales?	1	187.8 billion
+02	amzn	Narrative	What were AWS segment sales in the fourth quarter of 2024?	1	28.8 billion
+03	amzn	Lookup	What were inventories in 2024?	9	34214 million
+04	amzn	Lookup	What were total current assets in 2023?	9	172351 million
+05	amzn	Math	What was the difference in goodwill between 2023 and 2024?	9	285 million
+06	amzn	Math	What was the percentage change in marketable securities from 2023 to 2024?	9	67.42 percent
+07	dash	Narrative	How much did revenue grow year over year in 2024?	1	24 percent
+08	dash	Lookup	How much restricted cash was on the balance sheet in 2024?	7	190 million
+09	dash	Lookup	What were funds held at payment processors in 2023?	7	356 million
+10	dash	Math	What was the average of total current assets in 2023 and 2024?	7	6491.5 million
+11	dash	Math	What was the difference in accounts payable between 2023 and 2024?	7	105 million
+12	dash	Math	What was the sum of depreciation and amortization for 2023 and 2024?	9	1070 million

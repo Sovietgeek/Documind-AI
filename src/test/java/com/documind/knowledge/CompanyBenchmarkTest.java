@@ -16,10 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CompanyBenchmarkTest {
     @Test
     void evaluateCompanies() throws Exception {
-        boolean independent = Boolean.getBoolean("quality.independent");
-        String suite = Boolean.getBoolean("quality.holdback") ? "holdback"
-                : Boolean.getBoolean("quality.transfer") ? "transfer"
-                : Boolean.getBoolean("quality.blind") ? "blind" : independent ? "independent" : "company";
+        String suite = List.of("reserve", "unseen", "spatial", "holdback", "transfer", "blind", "independent").stream()
+                .filter(name -> Boolean.getBoolean("quality." + name))
+                .findFirst().orElse("company");
         Path root = Path.of(suite.equals("company") ? "target/m12" : "target/m14");
         var client = new LiveWorkspace();
         long project = client.createProject();

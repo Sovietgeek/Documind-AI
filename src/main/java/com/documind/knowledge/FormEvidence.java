@@ -10,7 +10,9 @@ import java.util.regex.Pattern;
  */
 final class FormEvidence {
     enum Intent { PERCENT, PHONE, RECIPIENT, SIGNER, COUNT, CONDITION, STRUCTURED, OTHER }
-    record Match(Passage page, String quote, double score) {}
+    record Match(Passage page, String quote, double score, String calculation) {
+        Match(Passage page, String quote, double score) { this(page, quote, score, null); }
+    }
     record Result(Intent intent, Match best, boolean ambiguous) {
         boolean handled() { return intent != Intent.OTHER; }
     }
@@ -41,6 +43,8 @@ final class FormEvidence {
     }
 
     static Result find(String question, List<Passage> pages, List<HybridSearch.Hit> ranked) {
+        var grid = GridAnswer.find(question, pages);
+        if (grid != null) return grid;
         var structured = StructuredEvidence.find(question, pages);
         if (structured != null) return structured;
         String q = compact(question);

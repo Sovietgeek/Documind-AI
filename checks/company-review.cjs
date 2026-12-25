@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 
 const [suite, input, review] = process.argv.slice(2);
-if (!['company', 'independent', 'blind', 'transfer', 'holdback'].includes(suite) || !input) {
+if (!['company', 'independent', 'blind', 'transfer', 'holdback', 'spatial', 'unseen', 'reserve'].includes(suite) || !input) {
     throw Error('Expected suite, answers path and optionally a review path');
 }
 const read = path => fs.readFileSync(path, 'utf8');
@@ -30,7 +30,7 @@ for (const row of rows) {
     if (!review) {
         decisions.pass[id] = supported ? null : false;
         console.log(id, file, group, question, expected, answer.outcome || answer.uploadError,
-            (answer.claims || []).map(c => c.text));
+            (answer.claims || []).map(c => [c.text, c.calculation]));
     } else {
         if (typeof decisions.pass[id] !== 'boolean') throw Error('Missing decision ' + id);
         if (decisions.pass[id] && !supported) throw Error('Invalid citation ' + id);

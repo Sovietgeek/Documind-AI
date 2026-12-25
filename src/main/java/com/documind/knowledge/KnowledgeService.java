@@ -176,7 +176,7 @@ public class KnowledgeService {
                     .orElse(new HybridSearch.Hit(match.page(), null, null, 0));
             candidates.remove(selected);
             candidates.addFirst(selected);
-            claims = List.of(new EvidenceAnswer.Claim(1, match.quote()));
+            claims = List.of(new EvidenceAnswer.Claim(1, match.quote(), match.calculation()));
             outcome = "ANSWERED";
         }
         var hits = candidates.stream().limit(5).toList();

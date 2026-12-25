@@ -110,6 +110,7 @@ function SourceAnswer({ answer, documents, preview, other }) {
         const doc = documents.find((d) => d.id === source?.documentId);
         return (
           <div className="answer" key={i}>
+            {claim.calculation && <div><strong>{claim.calculation}</strong></div>}
             {changedText(claim.text, other)}
             <div>
               {doc && source.pageNumber ? (
