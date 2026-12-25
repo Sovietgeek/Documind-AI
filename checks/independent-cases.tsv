@@ -1,0 +1,11 @@
+id	file	group	question	page	key
+01	hp	Warranty	When does the Limited Warranty Period start?	2	date of purchase or lease from HP
+02	hp	Warranty	What is proof of the purchase or lease date?	2	dated sales or delivery receipt
+03	hp	Warranty	How often are online services available to resolve problems?	5	24 hours a day 7 days a week
+04	hp	Table	How long are the included HP batteries covered?	1	1 year
+05	coke	Finance	What was full year comparable EPS in 2024?	1,2	2.88 dollars
+06	coke	Finance	What charge was related to the fairlife acquisition remeasurement?	2	3.1 billion dollars
+07	coke	Table	What was gross profit for the three months ended December 31, 2024?	10	6931 million dollars
+08	aa	Policy	Who counts as a Young Driver?	17	under 25 at event
+09	aa	Policy	What places are included in the Territorial Limits?	17	Great Britain Northern Ireland Isle of Man Channel Islands Republic of Ireland including transit
+10	aa	Table	What is the compulsory fire excess for third party fire and theft?	12	100 GBP

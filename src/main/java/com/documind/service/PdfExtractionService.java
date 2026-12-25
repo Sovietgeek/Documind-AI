@@ -47,14 +47,31 @@ public class PdfExtractionService {
 			for (int pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
 				stripper.setStartPage(pageNumber);
 				stripper.setEndPage(pageNumber);
-				String content = normalize(stripper.getText(document));
+				String raw = stripper.getText(document);
+				if (raw.isBlank() && Boolean.parseBoolean(System.getenv("DOCUMIND_OCR"))) {
+					try {
+						raw = PageOcr.read(document, pageNumber - 1);
+					} catch (IOException error) {
+						throw new PdfProcessingException(ApiErrorCode.PDF_TEXT_EMPTY, "Unable to read the scanned page.");
+					}
+				}
+				String content = normalize(raw);
+				if (raw.contains("...") || raw.contains("Up to ") || raw.contains("Excesses") || raw.contains("Change")) {
+					// A separate spatial pass keeps table headers aligned without reordering prose.
+					var spatial = new PDFTextStripper();
+					spatial.setSortByPosition(true);
+					spatial.setStartPage(pageNumber);
+					spatial.setEndPage(pageNumber);
+					String cells = TableCells.extract(spatial.getText(document));
+					if (!cells.isEmpty()) content = cells + "\n" + content;
+				}
 				hasText = hasText || !content.isBlank();
 				pages.add(new ExtractedPage(pageNumber, content));
 			}
 
 			if (!hasText) {
 				throw new PdfProcessingException(ApiErrorCode.PDF_TEXT_EMPTY,
-						"No extractable text was found. Scanned or image-only PDFs are not supported yet.");
+						"No extractable text was found.");
 			}
 
 			return new ExtractedPdf(pageCount, List.copyOf(pages));

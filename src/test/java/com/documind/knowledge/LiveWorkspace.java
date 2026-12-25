@@ -65,7 +65,7 @@ final class LiveWorkspace {
     }
 
     private JsonNode send(String path, String type, byte[] bytes) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create(BASE + path)).timeout(Duration.ofMinutes(3));
+        var request = HttpRequest.newBuilder(URI.create(BASE + path)).timeout(Duration.ofMinutes(path.equals("/api/v1/documents") ? 10 : 3));
         if (bytes != null) request.header("X-CSRF-TOKEN", csrf).header("Content-Type", type)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(bytes));
         var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());

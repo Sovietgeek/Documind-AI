@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
  * Match on normalized text, but return the original page substring.
  */
 final class FormEvidence {
-    enum Intent { PERCENT, PHONE, RECIPIENT, SIGNER, COUNT, CONDITION, OTHER }
+    enum Intent { PERCENT, PHONE, RECIPIENT, SIGNER, COUNT, CONDITION, STRUCTURED, OTHER }
     record Match(Passage page, String quote, double score) {}
     record Result(Intent intent, Match best, boolean ambiguous) {
         boolean handled() { return intent != Intent.OTHER; }
@@ -41,6 +41,8 @@ final class FormEvidence {
     }
 
     static Result find(String question, List<Passage> pages, List<HybridSearch.Hit> ranked) {
+        var structured = StructuredEvidence.find(question, pages);
+        if (structured != null) return structured;
         String q = compact(question);
         Intent intent = classify(q);
         if (intent == Intent.OTHER) return new Result(intent, null, false);
