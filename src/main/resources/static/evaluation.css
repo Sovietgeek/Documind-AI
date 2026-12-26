@@ -1,0 +1,47 @@
+body:not([data-view="evaluation"]) #evaluation { display: none; }
+body[data-view="evaluation"] #evaluation {
+  padding: 0; margin: 28px 4%; background: transparent; border: 0; box-shadow: none;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+#evaluation h1 { margin: 6px 0; font-size: clamp(28px,3vw,38px); }
+#evaluation h2 { font-size: 18px; margin: 0; letter-spacing: -.03em; }
+#evaluation p { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+#evaluation label { display: block; color: var(--muted); font-size: 10px; margin: 0; }
+#evaluation select { display: block; font-size: 14px; font-weight: 500; color: var(--ink);
+  margin: 5px 0 0; padding: 8px 12px; min-width: 130px; }
+.evalHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.evalGrid, .evalCharts { display: grid; gap: 14px; margin: 18px 0; }
+.evalGrid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.evalCharts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.evalCard { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.evalGrid .evalCard:first-child { background: #164e40; color: white; }
+#evaluation .evalGrid .evalCard:first-child p { color: #cbe5db; }
+.evalGrid strong { display: block; font-size: 32px; margin-top: 8px; letter-spacing: -.04em; }
+.evalGrid span { font-size: 14px; font-weight: 600; }
+#evaluation .evalGrid p { font-size: 13px; margin: 0; }
+#evaluation .evalCharts label { margin: 14px 0; }
+#evalBars > div { display: grid; grid-template-columns: 84px 1fr 48px; gap: 8px;
+  margin: 12px 0; align-items: center; font-size: 14px; }
+#evalBars b { text-align: right; }
+#evalBars progress { width: 100%; height: 18px; accent-color: #657f9f; min-width: 0; }
+#evalBars div:last-child progress { accent-color: #148163; }
+#evalTrend table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 14px 0; }
+#evalTrend th, #evalTrend td { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+#evalTrend th:first-child { text-align: left; }
+.selectedRun { background: #e3f4ec; color: #12513d; }
+#evaluation summary { cursor: pointer; font-weight: 600; }
+#evalQuestions details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+#evalQuestions summary span { display: inline-block; margin-left: 10px; font-weight: 400; font-size: 13px; color: var(--muted); }
+#evalQuestions blockquote { margin: 12px 0 0; padding: 12px; border-left: 3px solid var(--accent); background: #f2f8f5; }
+#evalQuestions cite { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+#evaluation > details { margin-top: 16px; }
+@media(max-width: 1100px) {
+  .evalGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .evalCharts { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 540px) {
+  .evalCard { padding: 13px; }
+  .evalGrid { gap: 8px; }
+  #evalTrend table { font-size: 13px; }
+  #evaluation .evalHeader label { width: 100%; }
+}

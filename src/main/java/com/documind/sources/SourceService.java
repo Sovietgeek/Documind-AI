@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @Transactional(readOnly = true)
@@ -19,7 +20,8 @@ public class SourceService {
     public record Source(long id, String path, String issue) {}
     public record Evidence(long id, long fileId, String kind, String label, String verb, String path,
                            int firstLine, int lastLine, String issue) {}
-    public record Detail(List<Source> files, List<Evidence> routes) {}
+    public record Origin(String repository, Integer pullNumber, String commitSha, PullComparison.Report comparison) {}
+    public record Detail(List<Source> files, List<Evidence> routes, List<Origin> origins) {}
     public record Contents(String path, String body) {}
 
     private final ProjectService projects;
@@ -27,7 +29,10 @@ public class SourceService {
 
     private final DriftService drift;
 
-    public SourceService(ProjectService projects, JdbcClient db, DriftService drift) {
+    private final ObjectMapper json;
+
+    public SourceService(ProjectService projects, JdbcClient db, DriftService drift, ObjectMapper json) {
+        this.json = json;
         this.drift = drift;
         this.projects = projects;
         this.db = db;
@@ -95,7 +100,20 @@ public class SourceService {
                 SELECT e.* FROM route_evidence e JOIN source_files f ON f.id = e.file_id
                 WHERE f.revision_id = ? ORDER BY e.id
                 """).param(revision).query(Evidence.class).list();
-        return new Detail(files, routes);
+        // Different PRs can share an identical Java/Markdown snapshot.
+        var origins = db.sql("""
+                SELECT github_repository, pull_number, commit_sha, pull_comparison FROM jobs
+                WHERE id IN (
+                    SELECT MAX(id) FROM jobs
+                    WHERE project_id = ? AND result_revision = ? AND state = 'DONE' AND github_repository IS NOT NULL
+                    GROUP BY github_repository, pull_number, commit_sha
+                ) ORDER BY id DESC LIMIT 10
+                """).params(project, revision).query((rs, index) -> {
+                    String report = rs.getString("pull_comparison");
+                    return new Origin(rs.getString("github_repository"), rs.getObject("pull_number", Integer.class),
+                            rs.getString("commit_sha"), report == null ? null : json.readValue(report, PullComparison.Report.class));
+                }).list();
+        return new Detail(files, routes, origins);
     }
 
     public Contents file(long project, long revision, long file) {

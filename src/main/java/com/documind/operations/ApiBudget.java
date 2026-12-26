@@ -38,7 +38,7 @@ public class ApiBudget implements WebMvcConfigurer, HandlerInterceptor {
         String path = request.getServletPath();
         boolean registration = path.endsWith("/register");
         boolean expensive = path.endsWith("/search") || ("POST".equals(request.getMethod())
-                && path.matches(".*/(ask|questions|draft|documents|reindex|imports|imports/jobs)/?"));
+                && path.matches(".*/(ask|questions|draft|documents|reindex|imports|imports/jobs|imports/jobs/github)/?"));
         if (!registration && !expensive) return true;
         String key = registration || request.getUserPrincipal() == null
                 ? "ip:" + request.getRemoteAddr() : "account:" + request.getUserPrincipal().getName();

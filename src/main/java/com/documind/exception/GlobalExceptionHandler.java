@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -26,10 +28,10 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ApiException.class)
 	public ProblemDetail handleApiException(ApiException exception) {
 		if (exception.getStatus().is5xxServerError()) {
-			log.error("Request failed [{}]", exception.getCode(), exception);
+			log.error("Request failed [{}] ({})", exception.getCode(), exception.getClass().getSimpleName());
 		}
 		else {
-			log.debug("Request rejected [{}]: {}", exception.getCode(), exception.getMessage());
+			log.debug("Request rejected [{}]", exception.getCode());
 		}
 		ProblemDetail problem = problem(exception.getStatus(), exception.getCode(), exception.getMessage());
 		exception.getProperties().forEach(problem::setProperty);
@@ -89,9 +91,22 @@ public class GlobalExceptionHandler {
 		return problem(HttpStatus.BAD_REQUEST, ApiErrorCode.INVALID_REQUEST, "Invalid form fields.");
 	}
 
+	@ExceptionHandler(MultipartException.class)
+	public ProblemDetail handleMalformedMultipart() {
+		return problem(HttpStatus.BAD_REQUEST, ApiErrorCode.INVALID_REQUEST,
+				"The upload could not be read. Select the PDF again.");
+	}
+
+	@ExceptionHandler(TransientDataAccessException.class)
+	public ProblemDetail handleDatabaseBusy() {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, ApiErrorCode.PROCESSING_BUSY,
+				"The service is temporarily busy. Please try again shortly.");
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ProblemDetail handleUnexpected(Exception exception) {
-		log.error("Unhandled request failure", exception);
+		// Exception messages can contain submitted text, provider details or SQL parameters.
+		log.error("Unhandled request failure ({})", exception.getClass().getName());
 		return problem(HttpStatus.INTERNAL_SERVER_ERROR, ApiErrorCode.INTERNAL_ERROR,
 				"An unexpected error occurred.");
 	}

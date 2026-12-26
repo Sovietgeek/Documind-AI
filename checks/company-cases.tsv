@@ -1,0 +1,21 @@
+id	file	group	question	page	key
+01	pet	Policy	How many days before renewal will you write to me?	6	at least 21
+02	pet	Policy	How many weeks do you have to complete complaint investigations?	5	8
+03	travel	Policy	What is the maximum number of days per trip?	2	42
+04	travel	Policy	What accommodation is required for UK trips?	2	paid pre-booked 2+ consecutive nights
+05	geico	Policy	At what time is this endorsement effective?	1	12:01 AM local
+06	apple	Contract	How long does Apple warrant the service from the date of service?	1	90 days
+07	apple	Contract	Where must I return the product to claim under the warranty?	1	service location
+08	apple	Contract	Who pays the expense of returning the product for a warranty claim?	1	customer
+09	apple	Contract	When can Apple consider an unpaid unclaimed product abandoned?	2	60 days after service notification
+10	berk	Finance	How much did Berkshire spend to repurchase shares during 2024?	2	2.9 billion
+11	berk	Finance	What was insurance float at year end 2024?	2	171 billion
+12	berk	Finance	What were the full year 2024 after-tax realized gains?	1	79.6 billion
+13	berk	Table	What were full year 2024 net earnings attributable to Berkshire shareholders?	1	88995 million
+14	berk	Table	What were operating earnings in the fourth quarter of 2023?	2	8481 million
+15	berk	Table	What were BNSF earnings for full year 2024?	2	5031 million
+16	pet	Table	What is the Advanced vet fee limit per condition?	3	8000 GBP
+17	contract	Scan	When did the contract take effect?	1	17 July 2015
+18	contract	Scan	What is the contract value excluding VAT?	1	104000 GBP
+19	scan	Scan	What is the circulation date of the written resolution?	1	16 June 2015
+20	scan	Scan	What is the maximum aggregate nominal amount directors can allot?	1	390000 GBP

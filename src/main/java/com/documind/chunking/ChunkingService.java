@@ -36,10 +36,19 @@ public class ChunkingService {
 				.withChunkSize(properties.chunkSizeTokens())
 				.withChunkOverlap(properties.overlapTokens())
 				.withMinChunkSizeChars(properties.minChunkSizeChars())
-				.withMinChunkLengthToEmbed(properties.minChunkLengthToEmbed())
+				// Apply the length policy below so Spring does not silently discard short facts.
+				.withMinChunkLengthToEmbed(0)
 				.withMaxNumChunks(properties.maxChunksPerDocument())
 				.withKeepSeparator(true)
 				.build();
+	}
+
+	// Retain compact statements and labelled values, but skip isolated page numbers and headings.
+	private static boolean shortFact(String text) {
+		if (text.matches("(?i)(?:page|p\\.)\\s*\\d+(?:\\s*(?:/|of)\\s*\\d+)?")) return false;
+		return text.matches("(?is).*\\p{L}.*\\s+.*\\p{L}.*[.!?。]$")
+				|| text.matches("(?is).*\\p{L}.*\\d.*")
+				|| text.matches("(?is).*\\p{L}.*:\\s*\\S+.*");
 	}
 
 	public List<ChunkDraft> chunk(List<PageText> pages) {
@@ -56,7 +65,8 @@ public class ChunkingService {
 
 			for (Document split : splitter.apply(List.of(pageDocument))) {
 				String content = split.getText() == null ? "" : split.getText().strip();
-				if (content.length() < properties.minChunkLengthToEmbed()) {
+				if (content.isBlank() || (content.length() < properties.minChunkLengthToEmbed()
+						&& !shortFact(content))) {
 					continue;
 				}
 				if (chunks.size() >= properties.maxChunksPerDocument()) {

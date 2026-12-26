@@ -1,0 +1,18 @@
+id	file	group	question	pages	expected
+51	fw4r	Percentage	What is the default withholding rate for nonperiodic payments?	1,2	10%
+52	fw4r	Percentage	What percentage is the default withholding rate for eligible rollover distributions?	1,2	20%
+53	fw4v	Percentage	What percentage can be withheld from each unemployment compensation payment?	1	10%
+54	f8863	Percentage	What percentage should I multiply line 11 by?	1	20%
+55	f8863	Percentage	What percentage do I multiply line 28 by?	2	25%
+56	f8880	Eligibility	How many calendar months of enrollment count toward student status?	2	5 calendar months
+57	f8880	Eligibility	What income limit applies to a head of household claiming this credit?	1,2	60375
+58	f8880	Eligibility	Can a contributor claimed as a dependent on someone else's return take this credit?	1,2	No
+59	f4506t	Eligibility	What must a beneficiary establish about the estate or trust?	2	material interest
+60	f843	Eligibility	Who must sign Form 843 filed by an estate or trust?	2	fiduciary
+61	fw4r	Forms	Who should receive Form W-4R?	1,2	payer
+62	fw4v	Forms	Who should I give Form W-4V to?	1	payer
+63	f4506t	Forms	How many days after signing must the IRS receive Form 4506-T?	1,2	120 days
+64	f4506t	Forms	What is the Social Security Administration telephone number?	1	800-772-1213
+65	f843	Forms	Who must sign Form 843 filed by a corporation?	2	corporate officer
+66	fw4r	Ambiguous	What is the rate?	-	clarify payment
+67	f843	Absent	What is my account password?	-	abstain

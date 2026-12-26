@@ -1,0 +1,11 @@
+id	file	group	question	page	key
+01	issuer1	Narrative	How much revenue did Driven Brands deliver for fiscal year 2024?	1	2.3 billion
+02	issuer1	Lookup	What was inventory in 2024 on the balance sheet?	7	67527 thousand
+03	issuer1	Lookup	How much restricted cash was reported in 2023?	7	657 thousand
+04	issuer1	Math	What was the difference in total current assets between 2023 and 2024?	7	163669 thousand
+05	issuer1	Math	What was the average of prepaid and other assets in 2023 and 2024?	7	44492.5 thousand
+06	issuer2	Narrative	What was fiscal fourth quarter revenue?	1	15.8 billion
+07	issuer2	Lookup	What was goodwill in 2024?	9	3895077 thousand
+08	issuer2	Lookup	What were other current assets in 2023?	9	642238 thousand
+09	issuer2	Math	What was the percentage change in inventories from 2023 to 2024?	9	15.96 percent
+10	issuer2	Math	What was the difference in property and equipment, net between 2023 and 2024?	9	7000 thousand

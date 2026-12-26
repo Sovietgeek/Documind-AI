@@ -12,6 +12,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import java.time.Clock;
 
 @Configuration
 public class AccountSecurity {
@@ -30,6 +32,7 @@ public class AccountSecurity {
 						.requestMatchers("/signin.html", "/signin.js", "/workspace.css", "/api/v1/session",
 								"/api/v1/register", "/api/v1/health", "/error").permitAll()
 						.anyRequest().authenticated())
+				.addFilterBefore(new AccountThrottle(Clock.systemUTC()), UsernamePasswordAuthenticationFilter.class)
 				.formLogin(login -> login.loginPage("/signin.html").loginProcessingUrl("/login")
 						.defaultSuccessUrl("/", true).failureUrl("/signin.html?error").permitAll())
 				.logout(logout -> logout.logoutSuccessUrl("/signin.html").permitAll())

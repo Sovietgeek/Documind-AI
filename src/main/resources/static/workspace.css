@@ -329,9 +329,9 @@ dialog::backdrop {
 #sourceCount, #sources p { color: #48645b; font-size: 14px; }
 #sources label { display: block; margin: 12px 0 6px; color: #325e50; }
 #sources input { display: block; width: 100%; margin-top: 5px; font-size: 14px; font-weight: 400; }
-#importSources { align-items: flex-end; flex-wrap: wrap; }
-#importSources label { flex: 1 1 200px; min-width: 0; margin-bottom: 0; }
-#importSources button { min-height: 46px; }
+:is(#importSources, #importGitHub) { align-items: flex-end; flex-wrap: wrap; }
+:is(#importSources, #importGitHub) label { flex: 1 1 200px; min-width: 0; margin-bottom: 0; }
+:is(#importSources, #importGitHub) button { min-height: 46px; }
 .evidenceGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 14px; }
 .evidenceGrid > div { min-width: 0; }
 #sources pre { max-height: 320px; overflow: auto; padding: 14px; color: #d2f6df; background: #102e27; border-radius: 10px; font: 13px/1.65 Consolas,monospace; }
@@ -369,3 +369,7 @@ dialog::backdrop {
 #projectAnswer blockquote { border-left: 3px solid #197455; padding: 12px; margin: 14px 0; background: #eff6f2; }
 #projectAnswer blockquote button { font-size: 12px; margin-left: 10px; padding: 5px 9px; }
 #findings .draftOutput:not(:empty) { background: #eef5f2; padding: 14px; border-radius: 12px; white-space: normal; }
+#findings .draftOutput { overflow-wrap: anywhere; }
+#findings .draftOutput pre { white-space: pre-wrap; padding: 10px; margin: 4px 0; border-left: 3px solid; }
+#findings .draftOutput .removedLine { background: #ffede9; color: #8e3020; }
+#findings .draftOutput .addedLine { background: #d6f5df; color: #125638; }

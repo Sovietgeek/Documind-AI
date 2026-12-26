@@ -18,7 +18,6 @@ const driftDesk = (() => {
     detail = snapshot;
     locationLabel = describe;
     preview = show;
-    $('bindRoutes').hidden = !latest;
     await refresh();
   }
 
@@ -44,7 +43,10 @@ const driftDesk = (() => {
         body: JSON.stringify({ revision, ...body }),
       });
       await refresh();
+      workspaceNav.panel('driftDesk');
+      $('reviewNav').scrollIntoView({ block: 'nearest' });
     } catch (error) {
+      workspaceNav.panel('driftDesk');
       $('reviewNotice').textContent = error.message;
     }
   }
@@ -52,6 +54,7 @@ const driftDesk = (() => {
   function render() {
     const rows = checks.filter(row => row.revisionId === revision && !row.retired);
     const count = rows.filter(row => row.state === 'NEEDS_REVIEW').length;
+    $('bindRoutes').hidden = !latest;
     $('reviewNotice').textContent = (latest ? 'Current snapshot' : 'Historical snapshot · read only') +
       ' · ' + count + ' awaiting review · ' + rows.length + ' paired';
     const findings = $('findings');
@@ -64,7 +67,115 @@ const driftDesk = (() => {
     if (!findings.children.length) {
       add(findings, 'p', rows.length ? 'No checks in this filter.' : 'No active pairs for this snapshot.');
     }
-    coverage(rows);
+    dashboard(rows);
+  }
+
+  function originLinks(parent, origin) {
+    const base = 'https://github.com/' + origin.repository;
+    const line = add(parent, 'div', '');
+    line.className = 'originLinks';
+    const pull = origin.pullNumber;
+    const link = add(line, 'a', origin.repository + (pull ? ' #' + pull : ''));
+    link.href = base + (pull ? '/pull/' + pull : '');
+    if (origin.commitSha) {
+      const commit = add(line, 'a', origin.commitSha.slice(0, 12));
+      commit.href = base + '/commit/' + origin.commitSha;
+    }
+    for (const anchor of line.querySelectorAll('a')) {
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+    }
+    if (pull) renderPullChanges(parent, origin, detail);
+  }
+
+  function dashboard(rows) {
+    const panel = $('reviewDashboard');
+    panel.replaceChildren();
+    const origins = detail.origins || [];
+    const hasPull = origins.some(origin => origin.pullNumber);
+    add(panel, 'small', (latest ? 'CURRENT' : 'HISTORICAL') + ' · SNAPSHOT #' + revision);
+    add(panel, 'h3', hasPull ? 'Pull request review' : 'Snapshot review');
+    if (origins.length) {
+      originLinks(panel, origins[0]);
+      if (origins.length > 1) {
+        const more = add(panel, 'details', '');
+        add(more, 'summary', 'Other recent imports with identical sources');
+        for (const origin of origins.slice(1)) originLinks(more, origin);
+      }
+    }
+    const handlers = detail.routes.filter(route => route.kind === 'CODE' && !route.issue).length;
+    const skipped = detail.files.filter(file => file.issue).length;
+    const quantity = (count, name) => count + ' ' + name + (count === 1 ? '' : 's');
+    add(panel, 'p', [quantity(detail.files.length, 'file'), quantity(handlers, 'handler'),
+      quantity(rows.length, 'pair'), quantity(skipped, 'skipped file')].join(' · '));
+    const grid = add(panel, 'div', '');
+    grid.className = 'reviewMetrics';
+    for (const [state, title] of [['NEEDS_REVIEW', 'Needs review'], ['CONFIRMED', 'To correct'],
+        ['FIXED', 'Fixed'], ['UNKNOWN', 'Unresolved']]) {
+      const button = add(grid, 'button', '');
+      button.type = 'button';
+      button.dataset.filter = state;
+      button.setAttribute('aria-pressed', String($('reviewFilter').value === state));
+      add(button, 'strong', rows.filter(row => row.state === state).length);
+      add(button, 'span', title);
+      button.onclick = () => {
+        workspaceNav.panel('driftDesk');
+        const filter = $('reviewFilter');
+        filter.value = filter.value === state ? '' : state;
+        render();
+        filter.focus();
+        filter.scrollIntoView({ block: 'center' });
+      };
+    }
+    const inspect = add(panel, 'button', 'View quality report');
+    inspect.type = 'button';
+    inspect.onclick = () => {
+      const quality = document.querySelector('[data-panel="qualityPanel"]');
+      quality.focus();
+      quality.click();
+      $('reviewNav').scrollIntoView({ block: 'start' });
+    };
+    const note = hasPull ? 'Review totals cover the full imported snapshot. ' : '';
+    add(panel, 'p', note + (rows.length ? 'Counts reflect saved pairs only. Check unpaired routes separately.'
+      : 'No checks yet. Pair a guide entry with a handler below to begin.'));
+  }
+
+  function downloadCorrection(result) {
+    const file = new Blob([result.edit.markdown], { type: 'text/markdown;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    const name = result.guide.path.split('/').pop().replace(/\.md$/, '');
+    link.download = name + '.revision-' + result.revision + '.corrected.md';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function showCorrection(box, result, row) {
+    const { guide, spring, edit } = result;
+    add(box, 'small', result.generated ? 'AI explanation · verify wording' : 'Rule-based explanation');
+    add(box, 'p', result.explanation);
+    add(box, 'h4', 'Suggested edit · snapshot #' + result.revision);
+    add(box, 'p', guide.path + ' · line ' + guide.firstLine);
+    if (edit) {
+      add(box, 'pre', '− ' + edit.original).className = 'removedLine';
+      add(box, 'pre', '+ ' + edit.proposed).className = 'addedLine';
+    } else {
+      add(box, 'p', 'This line needs a manual edit. Compare the original sources before changing it.');
+    }
+    add(box, 'p', 'Spring evidence · ' + spring.path + ' · lines ' + spring.firstLine + '–' + spring.lastLine);
+    add(box, 'code', result.replacement);
+    if (!edit || !latest || row.state === 'DISMISSED') return;
+    if (row.state !== 'CONFIRMED') {
+      add(box, 'p', 'Check gateway aliases first. Confirm the mismatch and reopen this draft to download a copy.');
+      return;
+    }
+    if (!edit.markdown) {
+      add(box, 'p', 'This draft is read-only. Refresh the project to review the latest snapshot.');
+      return;
+    }
+    add(box, 'p', 'The copy changes only the highlighted route. Your snapshot and GitHub repository stay unchanged.');
+    const download = add(box, 'button', 'Download corrected Markdown');
+    download.onclick = () => downloadCorrection(result);
   }
 
   function renderFinding(parent, row) {
@@ -72,16 +183,21 @@ const driftDesk = (() => {
     card.dataset.state = row.state;
     add(card, 'small', stateName(row.state) + ' · ' + outcomes[row.outcome]);
     add(card, 'h4', row.guideLabel + ' · ' + row.handler);
-    for (const [label, id] of [['Guide', row.guideId], ['Code', row.codeId]]) {
+    const comparison = add(card, 'div', '');
+    comparison.className = 'routeComparison';
+    for (const [label, id] of [['Guide', row.guideId], ['Spring MVC', row.codeId]]) {
       const route = detail.routes.find(entry => entry.id === id);
-      const text = route ? (route.issue || routeName(route)) + ' · ' + locationLabel(route) : 'Unresolved';
-      add(card, 'p', label + ' · ' + text);
+      const side = add(comparison, 'div', '');
+      add(side, 'small', label);
+      add(side, 'code', route ? route.issue || routeName(route) : 'Unresolved');
+      if (route) add(side, 'span', locationLabel(route));
     }
     const inspect = add(card, 'button', 'Inspect lines');
     inspect.onclick = () => run(async () => {
+      workspaceNav.panel('evidencePanel');
       await preview('guide', row.guideId);
       await preview('code', row.codeId);
-      $('guideChoice').focus();
+      $('evidencePanel').scrollIntoView({ block: 'center' });
     });
     const decision = checks.find(check => check.bindingId === row.bindingId &&
       check.revisionId <= revision && check.reason && check.state === row.state);
@@ -97,10 +213,7 @@ const driftDesk = (() => {
         try {
           const result = await api(endpoint + '/checks/' + row.id + '/draft', { method: 'POST' });
           box.replaceChildren();
-          add(box, 'small', result.generated ? 'AI draft · verify before use' : 'Rule-based fallback');
-          add(box, 'p', result.explanation);
-          add(box, 'pre', 'Guide     ' + result.before + '\nSpring    ' + result.replacement);
-          add(box, 'p', 'Use the Spring route only for direct calls. Check gateway aliases first.');
+          showCorrection(box, result, row);
         } catch (error) {
           box.textContent = error.message;
         }
@@ -130,28 +243,12 @@ const driftDesk = (() => {
     };
   }
 
-  function coverage(rows) {
-    const paired = new Set(rows.flatMap(row => [row.guideId, row.codeId]));
-    const routes = detail.routes.filter(route => !route.issue);
-    const keys = new Set(routes.map(route => route.kind + ' ' + routeName(route)));
-    const gaps = routes.filter(route => !paired.has(route.id) &&
-      !keys.has((route.kind === 'CODE' ? 'GUIDE ' : 'CODE ') + routeName(route)));
-    const partial = detail.files.some(file => file.issue) || detail.routes.some(route => route.issue);
-    $('coverageCount').textContent = 'Possible coverage gaps · ' + gaps.length + (partial ? ' · incomplete scan' : '');
-    const list = $('gaps');
-    list.replaceChildren();
-    add(list, 'p', 'Unpaired routes without an exact counterpart. Check aliases and omitted files before drawing conclusions.');
-    for (const route of gaps) {
-      const label = route.kind === 'CODE' ? 'Possibly undocumented' : 'Possibly outdated';
-      add(list, 'p', label + ' · ' + routeName(route) + ' · ' + locationLabel(route));
-    }
-  }
-
   $('bindRoutes').onclick = () => {
     const guideId = Number($('guideChoice').value);
     const codeId = Number($('codeChoice').value);
     if (!guideId || !codeId) {
-      $('reviewNotice').textContent = 'Select both a guide and a handler above.';
+      $('notice').textContent = 'Select both a guide and a handler before saving.';
+      $(guideId ? 'codeChoice' : 'guideChoice').focus();
       return;
     }
     run(() => save('/bindings', { guideId, codeId }));

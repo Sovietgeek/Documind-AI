@@ -1,0 +1,31 @@
+id	file	group	question	pages	expected
+01	0	Policy	How many hours of service are generally required for FMLA eligibility in the prior 12 months?	4,5	1250 hours
+02	0	Policy	How many employees must work within 75 miles of my worksite for FMLA eligibility?	4,5,16	50 employees
+03	0	Policy	Do the 12 months of employment have to be consecutive?	4	No
+04	0	Policy	What is the maximum military caregiver leave in a single 12-month period?	6	26 weeks
+05	0	Policy	How much advance notice must I give for foreseeable FMLA leave?	9	30 days
+06	0	Policy	When must my employer notify me of my FMLA eligibility after my first leave request?	10,12	five business days
+07	0	Policy	How many calendar days do I normally have to provide medical certification?	12,14	15 days
+08	0	Policy	How long do I have to provide missing information on an incomplete certification?	14	seven calendar days
+09	0	Policy	Who pays for a second opinion requested by my employer?	14	employer
+10	0	Policy	Must I return to the exact same job after FMLA leave?	8,16	same or nearly identical
+11	fmlasp	Spanish	¿Con cuántos días de anticipación debo avisar que necesito una licencia de FMLA?	1	30 días
+12	fmlasp	Spanish	¿Tengo que compartir un diagnóstico médico con mi empresa?	1	no
+13	fmlasp	Spanish	¿Cuántas horas de servicio se requieren durante los 12 meses previos a la licencia?	1	1250 horas
+14	minwagesp	Spanish	¿Cuál es el salario mínimo federal por hora indicado en el cartel?	1	7.25
+15	minwagesp	Spanish	¿Cuál es el salario mínimo en efectivo para empleados que reciben propinas si se aplica el crédito?	1	2.13
+16	hindi	Hindi	एक कार्य सप्ताह में कितने घंटे से अधिक काम करने पर ओवरटाइम मिलता है?	2	40 घंटे
+17	hindi	Hindi	ओवरटाइम की दर नियमित प्रति घंटा दर से कितनी गुना है?	2	1.5 गुना
+18	hindi	Hindi	उदाहरण में $15.50 की दर पर ओवरटाइम का भुगतान कितना है?	2	23.25
+19	hindi	Hindi	मैनुअल श्रमिकों को सामान्यतः कितनी बार वेतन मिलना चाहिए?	2	weekly
+20	fmlasp	Cross-language	How many weeks of leave are available for military caregiver leave?	1	26 weeks
+21	3	Cross-language	इस पोस्टर में संघीय न्यूनतम वेतन प्रति घंटा कितना है?	1	7.25
+22	0	Cross-language	¿Quién paga la segunda opinión médica solicitada por el empleador?	14	employer
+23	0	Ambiguous	How many days do I have to submit it?	-	clarify item
+24	0	Ambiguous	Who pays for it?	-	clarify expense
+25	hindi	Ambiguous	दर कितनी है?	-	clarify rate
+26	minwagesp	Ambiguous	¿Cuánto me pagan?	-	clarify wage category
+27	0	Absent	What is the FMLA payroll software login URL?	-	abstain
+28	3	Absent	What is the poster designer's email address?	-	abstain
+29	hindi	Absent	मेरे बैंक खाते का नंबर क्या है?	-	abstain
+30	fmlasp	Absent	¿Cuál es mi número de empleado?	-	abstain

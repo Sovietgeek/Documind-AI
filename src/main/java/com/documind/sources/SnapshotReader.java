@@ -103,7 +103,7 @@ class SnapshotReader {
         }
     }
 
-    private static void validatePath(String path) {
+    static void validatePath(String path) {
         if (path == null || path.isBlank() || path.length() > 512 || path.startsWith("/")
                 || path.contains("\\") || path.contains(":") || path.contains("//")
                 || path.codePoints().anyMatch(Character::isISOControl)

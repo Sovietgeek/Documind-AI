@@ -20,6 +20,7 @@ const sourceExplorer = (() => {
       FAILED: 'Import failed · ' + job.errorCode + '. Check the files and submit again.',
     })[job.state];
     $('importSources').hidden = ['RUNNING', 'QUEUED'].includes(job.state);
+    $('importGitHub').hidden = $('importSources').hidden;
   }
 
   function watch(job, current) {
@@ -68,11 +69,13 @@ const sourceExplorer = (() => {
     detail = null;
     revision.replaceChildren();
     $('importSources').reset();
+    $('importGitHub').reset();
     cache.clear();
     if (!projectId) return;
     projectUrl = '/projects/' + projectId;
     watch(await api(projectUrl + '/imports/jobs'), sequence);
     const history = await api(projectUrl + '/revisions');
+    workspaceNav.imports(!history.length);
     $('sourceCount').textContent = history.length ? ' · ' + history.length + ' saved' : ' · Import your first snapshot';
     for (const item of history) {
       const label = item.releaseLabel + ' · #' + item.id + ' · ' + item.digest.slice(0, 10) +
@@ -99,16 +102,19 @@ const sourceExplorer = (() => {
       add(report, 'p', locationLabel(route) + ' · ' + route.label + ' · ' + route.issue);
     }
     files.hidden = !files.options.length;
-    await showFile();
+    $('fileBody').textContent = '';
+    workspaceNav.panel('evidencePanel');
     choices('guide', 'GUIDE', 'No explicit guide routes');
     choices('code', 'CODE', 'No supported handlers');
     await driftDesk.load(projectUrl, revision.value, revision.selectedIndex === 0, detail, locationLabel, preview);
+    qualityDesk.bind(revisionUrl(), revision.value, preview);
     $('revisionView').hidden = false;
   }
 
   function locationLabel(route) {
     const file = detail.files.find(row => row.id === route.fileId);
-    return file.path + ' L' + route.firstLine + '–' + route.lastLine;
+    const range = route.firstLine === route.lastLine ? route.firstLine : route.firstLine + '–' + route.lastLine;
+    return file.path + ' L' + range;
   }
 
   function choices(side, kind, empty) {
@@ -157,14 +163,26 @@ const sourceExplorer = (() => {
     const formData = new FormData();
     formData.append('release', $('release').value.trim());
     for (const file of $('snapshot').files) formData.append('files', file);
+    submitImport('/imports/jobs', formData, 'Reading snapshot…');
+  };
+  $('importGitHub').onsubmit = event => {
+    event.preventDefault();
+    const body = new URLSearchParams({ repository: $('repository').value.trim() });
+    submitImport('/imports/jobs/github', body, 'Downloading public repository…');
+  };
+
+  function submitImport(path, body, message) {
+    const current = sequence;
     run(async () => {
-      const job = await api(projectUrl + '/imports/jobs', { method: 'POST', body: formData });
+      const job = await api(projectUrl + path, { method: 'POST', body });
+      if (current !== sequence) return;
       $('revisionView').hidden = true;
       watch(job, sequence);
       await operations.stats();
-    }, 'Reading snapshot…');
-  };
+    }, message);
+  }
   files.onchange = () => run(showFile);
+  document.querySelector('[data-panel="filePanel"]').addEventListener('click', () => run(showFile));
   revision.onchange = () => run(async () => {
     await loadRevision();
     knowledge.choose(revision.value);

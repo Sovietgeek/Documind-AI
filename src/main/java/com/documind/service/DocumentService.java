@@ -17,6 +17,9 @@ import com.documind.entity.DocumentStatus;
 import com.documind.entity.User;
 import com.documind.exception.DocumentNotFoundException;
 import com.documind.exception.DuplicateDocumentException;
+import com.documind.exception.ApiException;
+import com.documind.exception.ApiErrorCode;
+import org.springframework.http.HttpStatus;
 import com.documind.repository.DocumentChunkRepository;
 import com.documind.repository.DocumentPageRepository;
 import com.documind.repository.DocumentRepository;
@@ -34,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.concurrent.Semaphore;
 
 /**
  * Coordinates validation, PDF extraction, chunking, embedding, file storage, and
@@ -85,10 +89,24 @@ public class DocumentService {
 		this.embeddingProperties = embeddingProperties;
 	}
 
-	public DocumentResponse upload(MultipartFile file) {
-		User owner = currentUserProvider.currentUser();
-		PdfUploadValidator.ValidatedPdfFile validated = uploadValidator.validate(file);
+	// Fail fast before materializing another upload. The queue worker has its own single slot.
+	private final Semaphore directUploads = new Semaphore(2);
 
+	public DocumentResponse upload(MultipartFile file) {
+		if (!directUploads.tryAcquire()) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ApiErrorCode.PROCESSING_BUSY,
+					"PDF processing is busy. Please try again shortly.");
+		}
+		try {
+			return processValidated(uploadValidator.validate(file));
+		} finally {
+			directUploads.release();
+		}
+	}
+
+	// The background worker receives validated bytes after the multipart request has closed.
+	public DocumentResponse processValidated(PdfUploadValidator.ValidatedPdfFile validated) {
+		User owner = currentUserProvider.currentUser();
 		String sha256 = Hashing.sha256Hex(validated.bytes());
 		if (documentRepository.existsByOwnerIdAndSha256(owner.getId(), sha256)) {
 			throw new DuplicateDocumentException();
@@ -208,10 +226,19 @@ public class DocumentService {
 
 	@Transactional(readOnly = true)
 	public DocumentResponse get(Long documentId) {
-		User owner = currentUserProvider.currentUser();
-		Document document = documentRepository.findByIdAndOwnerId(documentId, owner.getId())
+		return DocumentResponse.from(ownedDocument(documentId));
+	}
+
+	/** Read only the stored original. A browser supplies an ID, never a disk path. */
+	public byte[] originalPdf(Long documentId) {
+		return fileStorage.read(ownedDocument(documentId).getStorageKey());
+	}
+
+	private Document ownedDocument(Long documentId) {
+		// A missing document and another user's document both return 404.
+		long ownerId = currentUserProvider.currentUser().getId();
+		return documentRepository.findByIdAndOwnerId(documentId, ownerId)
 				.orElseThrow(() -> new DocumentNotFoundException(documentId));
-		return DocumentResponse.from(document);
 	}
 
 	@Transactional(readOnly = true)
