@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocuMind · API review</title>
+  <link rel="stylesheet" href="/review.css">
+  <script defer src="/review.js"></script>
+</head>
+<body>
+  <header><strong>DocuMind</strong><a href="https://github.com/Sovietgeek/Documind-AI/pull/1">View source ↗</a></header>
+  <main>
+    <small>API REVIEW / JAVA 21</small>
+    <h1>Does the guide match the code?</h1>
+    <p>Edit the sample or paste public snippets. List each guide route on its own line.</p>
+    <form>
+      <div class="editors">
+        <label>Spring controller<textarea name="controller" required maxlength="12000" spellcheck="false">@RestController
+@RequestMapping("/api/v1")
+class Orders {
+    @GetMapping("/orders")
+    List&lt;Order&gt; list() { return List.of(); }
+
+    @PostMapping("/orders")
+    void create() {}
+}</textarea></label>
+        <label>Markdown guide<textarea name="guide" required maxlength="12000" spellcheck="false"># List orders
+GET /api/v1/orders
+
+# Create an order
+POST /api/orders</textarea></label>
+      </div>
+      <button type="submit">Compare routes</button><button type="reset">Restore sample</button>
+      <p>JavaParser processes snippets on the server. The app does not save them. Omit secrets and private code.</p>
+    </form>
+    <section aria-live="polite"><h2 id="status"></h2><div id="results"></div></section>
+    <footer>Exact method and path comparison. Check gateway aliases before changing your guide.
+      <a href="https://documind-knowledge-desk.evergreenheron256.chatgpt.site/evaluation.html">Explore the full app’s AI evaluation ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+#qualityPanel {
+  margin: 16px 0; padding: clamp(14px, 2vw, 24px);
+  background: white; border: 1px solid var(--line); border-radius: 14px;
+}
+.qualityHeading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#sources #qualityScope.incomplete, #qualityIssues { color: #774607; background: #fff6df; padding: 12px; border-radius: 8px; }
+#qualityMeters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+#qualityMeters > div { padding: 16px; border-radius: 12px; background: #edf7f1; }
+#qualityMeters > div + div { background: #f2f5fb; }
+#qualityMeters strong { display: block; font-size: 30px; margin: 6px 0; }
+#qualityMeters progress { width: 100%; accent-color: #147653; }
+#qualityMeters p { margin: 0; }
+#qualityReviews { padding: 16px 0; color: var(--muted); font-size: 14px; }
+#qualityFilter { width: auto; max-width: 100%; margin: 0; font-size: 14px; }
+#qualityGaps { max-height: 360px; overflow: auto; margin-top: 12px; }
+#qualityGaps > div { border-top: 1px solid var(--line); padding: 14px 0; display: grid;
+  grid-template-columns: 180px minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: center; }
+#qualityGaps button { text-align: left; background: #ecf5ef; color: #145341; font-size: 13px;
+  padding: 8px; overflow-wrap: anywhere; margin: 2px; max-width: 98%; }
+@media(max-width: 940px) {
+  #qualityGaps > div, #qualityMeters { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 500px) {
+  #reviewNav { justify-content: space-between; gap: 2px; }
+  #reviewNav button { padding: 10px 2px; font-size: 13px; }
+}

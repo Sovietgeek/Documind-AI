@@ -56,6 +56,15 @@ public class DocumentController {
 		return documentService.get(id);
 	}
 
+	/** PDF.js fetches these bytes only when the reader opens a source. */
+	@GetMapping(value = "/{id}/original", produces = MediaType.APPLICATION_PDF_VALUE)
+	public ResponseEntity<byte[]> original(@PathVariable Long id) {
+		return ResponseEntity.ok()
+				.cacheControl(org.springframework.http.CacheControl.noStore())
+				.header("Content-Disposition", "attachment; filename=\"document.pdf\"")
+				.body(documentService.originalPdf(id));
+	}
+
 	@GetMapping("/{id}/pages")
 	public PageResponse<DocumentPageResponse> pages(
 			@PathVariable Long id,

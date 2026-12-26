@@ -100,8 +100,10 @@ class KnowledgeCorpus {
             String key = "chunk-" + rs.getLong("id");
             byte[] bytes = rs.getBytes("vector");
             if (bytes != null) vectors.put(key, VectorCodec.fromBytes(bytes));
+            // Keep structured coordinates so the reader never parses a filename or model output.
+            int page = rs.getInt("page_number");
             return new Passage(key, rs.getString("original_filename") + " · PDF #" + id + " p."
-                    + rs.getInt("page_number"), rs.getString("content"));
+                    + page, rs.getString("content"), id, page);
         }).list();
         if (chunks.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, ApiErrorCode.NOT_FOUND,
                 "Selected PDF is unavailable.");

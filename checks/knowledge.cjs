@@ -19,7 +19,7 @@ async function prepare(page) {
   await page.fill('#release', 'v1');
   await page.setInputFiles('#snapshot', 'docs/blueprint/Atlas-v1.zip');
   await page.click('#importSources button');
-  await page.waitForSelector('#jobStatus[data-state="DONE"]', {timeout: 30000});
+  await page.waitForSelector('#revisionView:visible', {timeout: 30000});
   await page.selectOption('#guideChoice:enabled', {index: 1});
   await page.selectOption('#codeChoice:enabled', {index: 1});
   await page.click('#bindRoutes');
@@ -28,7 +28,7 @@ async function prepare(page) {
   await page.waitForSelector('.draftOutput pre');
   assert.match(await page.textContent('.draftOutput'), /POST \/api\/v1\/auth\/register/);
   console.log('Draft', await page.textContent('.draftOutput'));
-  await page.click('#knowledge summary');
+  await page.click('[data-area="knowledge"]');
   for (const [index, file] of ['documind-sample.pdf','documind-phase3-sample.pdf'].entries()) {
     await page.waitForSelector('#upload:enabled');
     await page.setInputFiles('#file', 'samples/' + file);
@@ -50,10 +50,7 @@ async function prepare(page) {
   }
   await page.selectOption('#answerHistory', '0');
   if (process.argv.includes('--dashboard')) {
-    await page.evaluate(() => {
-      for (const id of ['projects','sources','knowledge']) document.getElementById(id).open = false;
-      window.scrollTo(0, 0);
-    });
+    await page.click('[data-area="home"]');
     await page.screenshot({path:'target/m5-dashboard.png'});
     await page.click('#knowledge summary');
   }
@@ -87,7 +84,8 @@ async function evaluate(page, context) {
       mode:answer.mode, outcome:answer.outcome, conflicts:answer.differences.length,
       claims:answer.claims.map(c => ({text:c.text, location:answer.hits[c.citation-1].source.location}))};
     results.push(result);
-    writeFileSync('target/m5-evaluation.json', JSON.stringify(results,null,2));
+    const file = process.argv.includes('--benchmark') ? 'target/atlas-evaluation.json' : 'target/m5-evaluation.json';
+    writeFileSync(file, JSON.stringify(results,null,2));
     console.log(results.length, group, result.outcome, result.elapsedMs);
   }
   const history = await (await page.request.get(url)).json();
@@ -122,6 +120,7 @@ async function verifyRemoval(page, context) {
   assert.equal(before.projects, 1);
   assert.equal(before.documents, 2);
   assert.ok(before.questions > 0);
+  await page.click('[data-area="documents"]');
   await page.click('#removeDocument');
   await page.click('#deleteDialog button[value=cancel]');
   assert.equal((await summary()).documents, 2);
@@ -150,7 +149,7 @@ async function main() {
     page.on('pageerror', e => console.error(e.message));
     page.on('response', r => { if (r.status() >= 400) console.error(r.status(),new URL(r.url()).pathname); });
     const context = await prepare(page);
-    if (process.argv.includes('--evaluate')) await evaluate(page,context);
+    if (process.argv.includes('--evaluate') || process.argv.includes('--benchmark')) await evaluate(page,context);
     if (process.argv.includes('--cleanup')) {
       await measureOperations(page);
       await verifyRemoval(page,context);

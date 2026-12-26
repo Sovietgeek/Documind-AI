@@ -1,0 +1,11 @@
+id	file	group	question	page	key
+01	sony	Contract	When should I register my Product and Service Contract to avoid delays in service?	1	within 30 days of purchase
+02	sony	Contract	What is the waiting period for ADH coverage?	2	30 days from contract purchase
+03	sony	Contract	When must the service contract be purchased after product purchase?	2	within 365 days
+04	sony	Contract	What happens if the term expires during an approved claim?	4	extended until approved claim fulfilled
+05	target	Finance	What were full-year net sales in 2024?	3	106.6 billion dollars
+06	target	Finance	How much did the Company pay in dividends in the fourth quarter?	4	513 million dollars
+07	target	Finance	How much did the Company spend repurchasing shares in the fourth quarter?	4	506 million dollars
+08	target	Finance	What was operating income in fourth quarter 2024?	3	1.5 billion dollars
+09	target	Table	What was cost of sales for the three months ended February 1, 2025?	6	22802 million
+10	target	Table	What were selling, general and administrative expenses for the twelve months ended February 1, 2025?	6	21969 million

@@ -3,6 +3,7 @@ package com.documind.service;
 import com.documind.config.DocumentProperties;
 import com.documind.exception.ApiErrorCode;
 import com.documind.exception.InvalidFileException;
+import com.documind.exception.PdfProcessingException;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -15,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PdfUploadValidatorTest {
 
-	private static final byte[] PDF_BYTES = "%PDF-1.7\nbody".getBytes(StandardCharsets.US_ASCII);
+	private static final byte[] PDF_BYTES = "%PDF-1.7\nbody\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
 
 	private final PdfUploadValidator validator = new PdfUploadValidator(
 			new DocumentProperties(DataSize.ofMegabytes(20), 200));
@@ -91,6 +92,25 @@ class PdfUploadValidatorTest {
 				"file", "large.pdf", "application/pdf", tooLarge);
 
 		assertError(() -> limited.validate(file), ApiErrorCode.FILE_TOO_LARGE);
+	}
+
+	@Test
+	void rejectsTruncationAndSpoofedNames() {
+		var truncated = new MockMultipartFile("file", "report.pdf", "application/pdf",
+				"%PDF-1.7\nunfinished".getBytes(StandardCharsets.US_ASCII));
+		assertThatThrownBy(() -> validator.validate(truncated))
+				.isInstanceOfSatisfying(PdfProcessingException.class,
+						error -> assertThat(error.getCode()).isEqualTo(ApiErrorCode.PDF_MALFORMED));
+		var spoofed = new MockMultipartFile("file", "report\u202efile.pdf", "application/pdf", PDF_BYTES);
+		assertError(() -> validator.validate(spoofed), ApiErrorCode.INVALID_FILENAME);
+	}
+
+	@Test
+	void rejectsMismatchedPartLength() {
+		var file = new MockMultipartFile("file", "file.pdf", "application/pdf", PDF_BYTES) {
+			@Override public long getSize() { return 4; }
+		};
+		assertError(() -> validator.validate(file), ApiErrorCode.FILE_READ_ERROR);
 	}
 
 	private void assertError(ThrowingCallable action, ApiErrorCode expectedCode) {
