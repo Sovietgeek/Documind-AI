@@ -36,6 +36,14 @@ export default function Reader({ hit, close }) {
   const [zoom, scale] = useState(100);
   const [error, fail] = useState(false);
   const area = useRef();
+  const closeButton = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    closeButton.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
   const bytes = async () =>
     doc.file ? new Uint8Array(await doc.file.arrayBuffer()) : samplePdf(doc);
   useEffect(() => {
@@ -92,15 +100,21 @@ export default function Reader({ hit, close }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   return (
-    <aside className="reader">
+    <aside
+      className="reader"
+      aria-label="PDF preview"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") close();
+      }}
+    >
       <div className="bar">
         <strong>
           {doc.name} {doc.version && "· v" + doc.version}
         </strong>
-        <button title="Download" onClick={download}>
+        <button title="Download" onClick={() => download().catch(() => fail(true))}>
           <Download />
         </button>
-        <button title="Close preview" onClick={close}>
+        <button ref={closeButton} title="Close preview" onClick={close}>
           <X />
         </button>
       </div>

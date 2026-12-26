@@ -1,6 +1,5 @@
 .connected .profile span,
-.progress,
-.connected .welcome h1 {
+.progress {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -9,13 +8,12 @@
   flex-shrink: 0;
 }
 .connected .search {
+  display: flex;
+  align-items: center;
   padding: 0;
 }
 .connected .search button {
   color: var(--ink);
-}
-.connected .welcome h1 {
-  max-width: 88%;
 }
 .progress,
 .empty,
@@ -329,7 +327,132 @@
   color: #cf6245;
 }
 
-.connected .search {
-  display: flex;
-  align-items: center;
+.connected .workspace-title {
+  font-weight: 650;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-intro h1 {
+  margin-bottom: 18px;
+  font-size: clamp(25px, 4vw, 36px);
+}
+.workspace-intro + .sectionTitle {
+  margin-top: 32px;
+}
+.connected .filename {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.connected .filename > span:last-child,
+.reader .bar strong {
+  min-width: 0;
+}
+.reader .bar strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reader .bar button {
+  flex-shrink: 0;
+}
+.reader .quote {
+  max-height: 24dvh;
+  overflow: auto;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.source-picker {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  max-height: min(85dvh, 620px);
+}
+.source-picker::backdrop {
+  background: #11112688;
+}
+.source-options {
+  margin-bottom: 12px;
+}
+.source-options label:hover {
+  background: var(--soft);
+  border-radius: 8px;
+}
+.source-options input {
+  flex-shrink: 0;
+  accent-color: var(--purple);
+}
+.connected .scrim {
+  display: none;
+}
+
+@media (max-width: 849px) {
+  .connected.toggle .scrim {
+    display: block;
+  }
+  .connected .sidebar {
+    width: min(280px, 85vw);
+  }
+  .connected .inbox {
+    z-index: 9;
+  }
+}
+
+@media (max-width: 540px) {
+  .connected .workspace header {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .connected .workspace header button,
+  .connected .composer button,
+  .reader .tools button,
+  .reader .bar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .connected header .upload {
+    padding-inline: 9px;
+  }
+  .connected .home,
+  .connected .turn,
+  .connected .dock {
+    width: calc(100% - 24px);
+  }
+  .connected .home {
+    margin-top: 20px;
+  }
+  .connected .composer textarea,
+  .connected .filter,
+  .start .entry input {
+    font-size: 16px;
+  }
+  .connected .composer .row {
+    gap: 3px;
+  }
+  .connected .file .date {
+    display: none;
+  }
+  .connected .file > button {
+    min-height: 44px;
+  }
+  .connected .file > button:not(.filename) {
+    min-width: 44px;
+    padding-inline: 6px;
+  }
+  .connected .dock {
+    margin-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .connected .comparison table {
+    min-width: 460px;
+  }
+  .connected .reader {
+    width: 100%;
+    z-index: 20;
+  }
+  .reader .tools {
+    padding: 4px;
+    gap: 0;
+  }
 }

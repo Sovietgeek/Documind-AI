@@ -6,7 +6,6 @@ import {
   ChevronRight,
   FileText,
   Files,
-  Folder,
   Layers,
   History,
   LogOut,
@@ -17,12 +16,11 @@ import {
   Plus,
   SquarePen,
   Upload,
-  X,
 } from "lucide-react";
 import VersionHistory, { lineage } from "./VersionHistory";
 import Notifications, { usePdfTasks } from "./Notifications";
 import Comparison from "./Comparison";
-import Landscape from "./Landscape";
+import SourcePicker from "./SourcePicker";
 import Reader from "./Reader";
 import { ThemeButton } from "./ThemeButton";
 import {
@@ -38,6 +36,19 @@ import {
   SessionExpired,
 } from "./api";
 import "./workspace.css";
+
+const MOBILE_NAV = "(max-width: 849px)";
+
+function useMobileNavigation() {
+  const [mobile, setMobile] = useState(() => matchMedia(MOBILE_NAV).matches);
+  useEffect(() => {
+    const query = matchMedia(MOBILE_NAV);
+    const update = () => setMobile(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return mobile;
+}
 
 // Highlight tokens unique to this version without altering the text sent to the PDF reader.
 function changedText(text, other) {
@@ -158,6 +169,7 @@ export default function Workspace({ email, exit, theme }) {
   const [modal, show] = useState(false);
   const [reader, open] = useState(null);
   const [side, toggle] = useState(false);
+  const mobile = useMobileNavigation();
   const [filter, search] = useState("");
   const project = useRef(null);
   const fileInput = useRef(null);
@@ -252,8 +264,26 @@ export default function Workspace({ email, exit, theme }) {
     } else bottom.current?.scrollIntoView({ block: "end" });
   }, [turns]);
 
+  const menuButton = useRef(null);
+  const sidebar = useRef(null);
+  const drawerOpen = mobile && side;
+  function closeDrawer() {
+    toggle(false);
+    requestAnimationFrame(() => menuButton.current?.focus());
+  }
+  useEffect(() => {
+    if (!drawerOpen) return;
+    sidebar.current?.querySelector("button")?.focus();
+    function dismiss(event) {
+      if (event.key !== "Escape") return;
+      closeDrawer();
+    }
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [drawerOpen]);
+
   function navigate(next) {
-    if (innerWidth < 850) toggle(false);
+    if (drawerOpen) closeDrawer();
     setView(next);
     show(false);
     open(null);
@@ -360,6 +390,7 @@ export default function Workspace({ email, exit, theme }) {
         <small>Different PDFs selected. Sending starts a new chat.</small>
       )}
       <textarea
+        aria-label={compare ? "Comparison topic" : "Question about your PDFs"}
         ref={composer}
         maxLength="600"
         rows="2"
@@ -482,12 +513,12 @@ export default function Workspace({ email, exit, theme }) {
         hidden
         onChange={upload}
       />
-      {side && <div className="scrim" onClick={() => toggle(false)} />}
-      <aside className="sidebar">
+      {drawerOpen && <div className="scrim" onClick={closeDrawer} />}
+      <aside className="sidebar" id="workspace-sidebar" ref={sidebar}>
         <div className="brand">
           <img src="/logo.svg" alt="" />
           DocuMind
-          <button title="Toggle sidebar" onClick={() => toggle(!side)}>
+          <button title="Toggle sidebar" onClick={drawerOpen ? closeDrawer : () => toggle(true)}>
             <PanelLeft />
           </button>
         </div>
@@ -503,7 +534,7 @@ export default function Workspace({ email, exit, theme }) {
           New chat
           <Plus />
         </button>
-        <nav>
+        <nav aria-label="Workspace">
           {[
             ["Home", MessageSquare],
             ["Library", Files],
@@ -512,6 +543,7 @@ export default function Workspace({ email, exit, theme }) {
               key={label}
               disabled={!!busy}
               className={view === label ? "active" : ""}
+              aria-current={view === label ? "page" : undefined}
               onClick={() => navigate(label)}
             >
               <Icon />
@@ -549,16 +581,19 @@ export default function Workspace({ email, exit, theme }) {
           <LogOut />
         </button>
       </aside>
-      <div className="workspace">
+      <div className="workspace" inert={drawerOpen}>
         <header>
           <button
             className="hamburger"
             title="Menu"
+            ref={menuButton}
+            aria-controls="workspace-sidebar"
+            aria-expanded={mobile ? side : !side}
             onClick={() => toggle(!side)}
           >
             <Menu />
           </button>
-          <Folder /> Personal <span className="crumb">/ {view}</span>
+          <span className="workspace-title">{view === "Home" ? "Workspace" : view}</span>
           <div className="search">
             <Notifications inbox={inbox} disabled={!!busy} onOpen={openTask} />
             <ThemeButton {...theme} />
@@ -626,13 +661,8 @@ export default function Workspace({ email, exit, theme }) {
             <div className="home">
               {view === "Home" ? (
                 <>
-                  <div className="hero">
-                    <Landscape />
-                    <div className="fade" />
-                    <div className="welcome">
-                      <h1>Welcome back, {name}</h1>
-                      <p>What would you like to know?</p>
-                    </div>
+                  <div className="workspace-intro">
+                    <h1>Ask your PDFs</h1>
                     {toolbar}
                   </div>
                   <div className="sectionTitle">
@@ -648,6 +678,8 @@ export default function Workspace({ email, exit, theme }) {
                   <input
                     className="filter"
                     placeholder="Search documents"
+                    aria-label="Search documents"
+                    type="search"
                     value={filter}
                     onChange={(e) => search(e.target.value)}
                   />
@@ -679,45 +711,13 @@ export default function Workspace({ email, exit, theme }) {
         />
       )}
       {modal && (
-        <div className="backdrop">
-          <div className="modal" role="dialog">
-            <div className="bar">
-              <h2>Sources</h2>
-              <button title="Close" onClick={() => show(false)}>
-                <X />
-              </button>
-            </div>
-            <p>
-              {compare
-                ? "Choose two to six PDFs to compare."
-                : "Choose up to six PDFs for this question."}
-            </p>
-            {documents.map((d) => (
-              <label key={d.id}>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(d.id)}
-                  disabled={selected.length >= 6 && !selected.includes(d.id)}
-                  onChange={(e) =>
-                    select(
-                      e.target.checked
-                        ? [...selected, d.id]
-                        : selected.filter((id) => id !== d.id),
-                    )
-                  }
-                />
-                {d.name}
-              </label>
-            ))}
-            <button
-              className="primary"
-              disabled={compare && selected.length < 2}
-              onClick={() => show(false)}
-            >
-              Done
-            </button>
-          </div>
-        </div>
+        <SourcePicker
+          documents={documents}
+          selected={selected}
+          compare={compare}
+          select={select}
+          close={() => show(false)}
+        />
       )}
     </div>
   );
