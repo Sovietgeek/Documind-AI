@@ -1,0 +1,15 @@
+**
+!pom.xml
+!src/
+!src/**
+!samples/
+!samples/documind-sample.pdf
+!prototype/
+!prototype/package.json
+!prototype/package-lock.json
+!prototype/index.html
+!prototype/vite.config.js
+!prototype/src/
+!prototype/src/**
+!prototype/public/
+!prototype/public/**
