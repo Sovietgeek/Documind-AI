@@ -1,6 +1,8 @@
 package com.documind.knowledge;
 
 import com.documind.exception.DuplicateDocumentException;
+import com.documind.exception.ApiErrorCode;
+import com.documind.exception.ApiException;
 import com.documind.projects.ProjectService;
 import com.documind.security.CurrentUserProvider;
 import com.documind.service.DocumentService;
@@ -38,6 +40,19 @@ public class PdfTaskController {
         this.db = db;
     }
 
+    // Lock the owner row before counting. Two browser tabs cannot both take the last slot.
+    private void reserveCapacity(long owner) {
+        db.sql("SELECT id FROM users WHERE id = ? FOR UPDATE").param(owner).query(Long.class).single();
+        long active = db.sql("""
+                SELECT COUNT(*) FROM pdf_tasks t JOIN projects p ON p.id = t.project_id
+                WHERE p.owner_id = ? AND t.state NOT IN ('DONE','FAILED')
+                """).param(owner).query(Long.class).single();
+        if (active >= 5) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ApiErrorCode.UPLOAD_QUEUE_FULL,
+                    "Five PDFs are already queued or processing. Wait for one to finish.");
+        }
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -48,8 +63,7 @@ public class PdfTaskController {
         var pdf = validator.validate(file);
         String digest = Hashing.sha256Hex(pdf.bytes());
         long owner = users.currentUser().getId();
-        // Serialize admissions for this owner. No inference or indexing runs in this transaction.
-        db.sql("SELECT id FROM users WHERE id = ? FOR UPDATE").param(owner).query(Long.class).single();
+        reserveCapacity(owner);
         if (db.sql("""
                 SELECT COUNT(*) FROM pdf_tasks t JOIN projects p ON p.id = t.project_id
                 WHERE p.owner_id = ? AND t.digest = ? AND t.state NOT IN ('DONE','FAILED')
@@ -77,8 +91,10 @@ public class PdfTaskController {
     // Reuse stored PDF bytes/vectors. Only failed tasks with a persisted document can be retried.
     @PostMapping("/{id}/retry")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void retry(@PathVariable long project, @PathVariable UUID id) {
         projects.get(project);
+        reserveCapacity(users.currentUser().getId());
         int queued = db.sql("""
                 UPDATE pdf_tasks SET state = 'QUEUED', seen = FALSE, message = ''
                 WHERE project_id = ? AND id = ? AND state = 'FAILED' AND document_id IS NOT NULL

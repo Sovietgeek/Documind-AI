@@ -17,6 +17,9 @@ import com.documind.entity.DocumentStatus;
 import com.documind.entity.User;
 import com.documind.exception.DocumentNotFoundException;
 import com.documind.exception.DuplicateDocumentException;
+import com.documind.exception.ApiException;
+import com.documind.exception.ApiErrorCode;
+import org.springframework.http.HttpStatus;
 import com.documind.repository.DocumentChunkRepository;
 import com.documind.repository.DocumentPageRepository;
 import com.documind.repository.DocumentRepository;
@@ -34,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.concurrent.Semaphore;
 
 /**
  * Coordinates validation, PDF extraction, chunking, embedding, file storage, and
@@ -85,8 +89,19 @@ public class DocumentService {
 		this.embeddingProperties = embeddingProperties;
 	}
 
+	// Fail fast before materializing another upload. The queue worker has its own single slot.
+	private final Semaphore directUploads = new Semaphore(2);
+
 	public DocumentResponse upload(MultipartFile file) {
-		return processValidated(uploadValidator.validate(file));
+		if (!directUploads.tryAcquire()) {
+			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ApiErrorCode.PROCESSING_BUSY,
+					"PDF processing is busy. Please try again shortly.");
+		}
+		try {
+			return processValidated(uploadValidator.validate(file));
+		} finally {
+			directUploads.release();
+		}
 	}
 
 	// The background worker receives validated bytes after the multipart request has closed.

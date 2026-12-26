@@ -6,7 +6,6 @@ import com.documind.exception.PdfProcessingException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -37,7 +36,9 @@ public class PdfExtractionService {
 						"The PDF exceeds the " + properties.maxPages() + " page limit.");
 			}
 
-			PDFTextStripper stripper = new PDFTextStripper();
+			PdfSafety.checkCatalog(document);
+			var stripper = new PdfSafety();
+			int remaining = PdfSafety.DOCUMENT_LIMIT;
 			// Preserve the producer's reading order. Sorting every glyph by Y interleaves
 			// parallel columns in tagged posters and bilingual handouts.
 			stripper.setSortByPosition(false);
@@ -45,8 +46,7 @@ public class PdfExtractionService {
 			List<ExtractedPage> pages = new ArrayList<>(pageCount);
 			boolean hasText = false;
 			for (int pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-				stripper.setStartPage(pageNumber);
-				stripper.setEndPage(pageNumber);
+				stripper.beginPage(pageNumber);
 				String raw = stripper.getText(document);
 				if (raw.isBlank() && Boolean.parseBoolean(System.getenv("DOCUMIND_OCR"))) {
 					try {
@@ -55,6 +55,7 @@ public class PdfExtractionService {
 						throw new PdfProcessingException(ApiErrorCode.PDF_TEXT_EMPTY, "Unable to read the scanned page.");
 					}
 				}
+				if (raw.length() > PdfSafety.PAGE_LIMIT || raw.length() > remaining) throw PdfSafety.limitExceeded();
 				String content = normalize(raw);
 				if (raw.chars().filter(Character::isDigit).limit(2).count() == 2) {
 					// Coordinate extraction runs independently of the publisher's reading order.
@@ -66,6 +67,8 @@ public class PdfExtractionService {
 					if (!cells.isEmpty()) content = cells + "\n" + content;
 					if (!grid.isEmpty()) content += "\n" + grid;
 				}
+				remaining -= content.length();
+				if (remaining < 0) throw PdfSafety.limitExceeded();
 				hasText = hasText || !content.isBlank();
 				pages.add(new ExtractedPage(pageNumber, content));
 			}

@@ -114,14 +114,22 @@ class AccountIntegrationTest {
 		org.assertj.core.api.Assertions.assertThat(owner.isInvalid()).isTrue();
 	}
 
+	private static final java.util.concurrent.atomic.AtomicInteger clientIds = new java.util.concurrent.atomic.AtomicInteger();
+
 	private MockHttpSession registerAndLogin(String email) throws Exception {
+		// Each fixture represents a different client. Rate limits are tested separately with a fixed clock.
+		String ip = "2001:db8::" + Integer.toHexString(clientIds.incrementAndGet());
+		org.springframework.test.web.servlet.request.RequestPostProcessor client = request -> {
+			request.setRemoteAddr(ip);
+			return request;
+		};
 		var session = new MockHttpSession();
 		String password = UUID.randomUUID().toString();
-		mvc.perform(post("/api/v1/register").session(session).header("X-CSRF-TOKEN", token(session))
+		mvc.perform(post("/api/v1/register").with(client).session(session).header("X-CSRF-TOKEN", token(session))
 						.contentType("application/json")
 						.content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
 				.andExpect(status().isCreated());
-		mvc.perform(post("/login").session(session).header("X-CSRF-TOKEN", token(session))
+		mvc.perform(post("/login").with(client).session(session).header("X-CSRF-TOKEN", token(session))
 						.param("username", email).param("password", password))
 				.andExpect(status().is3xxRedirection());
 		return session;
@@ -411,5 +419,20 @@ class AccountIntegrationTest {
 		var result = mvc.perform(get("/api/v1/session").session(session))
 				.andExpect(status().isOk()).andReturn();
 		return JsonPath.read(result.getResponse().getContentAsString(), "$.csrf");
+	}
+
+	@Test
+	void queueCapacityAppliesAcrossProjectsOfOneOwner() throws Exception {
+		var owner = registerAndLogin(UUID.randomUUID() + "@example.org");
+		long project = createProject(owner);
+		for (int i = 0; i < 5; i++) {
+			db.sql("""
+					INSERT INTO pdf_tasks(id, project_id, filename, digest, state)
+					VALUES (?, ?, 'queued.pdf', ?, 'QUEUED')
+					""").params(UUID.randomUUID().toString(), project, "pending-" + i).update();
+		}
+		String retry = "/api/v1/projects/" + createProject(owner) + "/pdf-tasks/" + UUID.randomUUID() + "/retry";
+		projectPost(owner, retry, "{}").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("UPLOAD_QUEUE_FULL"));
 	}
 }

@@ -27,11 +27,22 @@ async function check() {
     await page.goto("http://127.0.0.1:5187/");
     await signIn(user, true);
     await click("Dark mode");
-    // This passes header validation but fails parsing on the worker. The next upload must still run.
+    // Truncation is rejected before queueing. A malformed body still exercises worker recovery.
+    const rejected = page.waitForResponse(
+      (r) => r.url().endsWith("/pdf-tasks") && r.request().method() === "POST",
+    );
+    await page.setInputFiles("input[type=file]", {
+      name: "Incomplete.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n"),
+    });
+    assert.equal((await rejected).status(), 422);
+    await page.getByRole("alert").filter({ hasText: /incomplete/i }).waitFor();
+    await click("Dismiss");
     await page.setInputFiles("input[type=file]", {
       name: "Unreadable.pdf",
       mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.7\n"),
+      buffer: Buffer.from("%PDF-1.7\ninvalid body\n%%EOF\n"),
     });
     await click("Notifications");
     await page

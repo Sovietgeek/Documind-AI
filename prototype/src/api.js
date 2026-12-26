@@ -61,6 +61,8 @@ export async function authenticate(email, password, create) {
     headers: { "X-CSRF-TOKEN": csrf },
     body: new URLSearchParams({ username, password }),
   });
+  if (response.status === 429)
+    throw Error("Too many sign-in attempts. Wait a minute and try again.");
   if (response.status === 403) throw Error("Session expired. Try again.");
   const signedIn = await session();
   if (signedIn !== username) throw Error("Check your email and password.");

@@ -104,4 +104,25 @@ class DocumentControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_PAGINATION"));
 	}
+
+	@Test
+	void hidesInfrastructureDetailsAndReturnsRetryableStatus() throws Exception {
+		given(documentService.upload(any())).willThrow(
+				new org.springframework.dao.TransientDataAccessResourceException("private database details"));
+
+		mockMvc.perform(multipart("/api/v1/documents").file("file", new byte[]{1}))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.code").value("PROCESSING_BUSY"))
+				.andExpect(jsonPath("$.detail").value("The service is temporarily busy. Please try again shortly."));
+	}
+
+	@Test
+	void malformedMultipartIsAClientError() throws Exception {
+		given(documentService.upload(any())).willThrow(
+				new org.springframework.web.multipart.MultipartException("private parser details"));
+
+		mockMvc.perform(multipart("/api/v1/documents").file("file", new byte[]{1}))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+	}
 }

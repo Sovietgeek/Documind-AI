@@ -84,4 +84,18 @@ class PdfExtractionServiceTest {
 				.satisfies(exception -> assertThat(((PdfProcessingException) exception).getCode())
 						.isEqualTo(ApiErrorCode.PDF_TOO_MANY_PAGES));
 	}
+
+	@Test
+	void blocksActiveOpenActionBeforeReadingPages() throws Exception {
+		try (var doc = new org.apache.pdfbox.pdmodel.PDDocument();
+			 var bytes = new java.io.ByteArrayOutputStream()) {
+			doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+			doc.getDocumentCatalog().setOpenAction(
+					new org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript("void(0)"));
+			doc.save(bytes);
+			assertThatThrownBy(() -> service.extract(bytes.toByteArray()))
+					.isInstanceOfSatisfying(PdfProcessingException.class,
+							error -> assertThat(error.getCode()).isEqualTo(ApiErrorCode.PDF_UNSAFE_CONTENT));
+		}
+	}
 }
