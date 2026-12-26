@@ -11,7 +11,6 @@ case "${1:-check}" in
     vm run --rm --no-deps gateway caddy validate --config /etc/caddy/Caddyfile
     ;;
   start)
-    test -f target/documind-0.0.1-SNAPSHOT.jar || { echo "Build the application JAR first."; exit 1; }
     vm config --quiet
     vm up -d --wait ollama
     vm exec -T ollama ollama pull llama3.2:3b

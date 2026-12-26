@@ -12,6 +12,7 @@ for (const [name, service] of Object.entries(services)) {
 }
 assert.deepEqual(services.gateway.ports.map(port => Number(port.published)).sort((a,b) => a-b), [80,443]);
 const app = services.app;
+assert.equal(app.build.dockerfile, 'Dockerfile.cloud');
 assert.equal(app.environment.SPRING_PROFILES_ACTIVE, 'cloud,ollama');
 assert.equal(app.environment.OLLAMA_BASE_URL, 'http://ollama:11434');
 assert.equal(app.environment.OPENAI_API_KEY, '');

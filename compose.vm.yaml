@@ -1,6 +1,8 @@
 # Use with compose.demo.yaml and compose.staging.yaml in that order.
 services:
   app:
+    build:
+      dockerfile: Dockerfile.cloud
     ports: !reset []
     extra_hosts: !reset []
     environment:

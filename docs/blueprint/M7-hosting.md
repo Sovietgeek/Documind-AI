@@ -31,9 +31,9 @@ Use only an existing free allocation or a server already available at no increme
 
 ## Single-VM runbook
 
-This is a restricted portfolio demo. Use synthetic data. The deployment needs a Linux Docker host, current Docker Compose supporting `!reset`, a built Java 21 JAR, and an existing DNS hostname pointing to the host. Do not publish a personal workstation. Allow inbound TCP 80 and 443 for Caddy, restrict administrative access, and keep every application and data port private.
+This is a restricted portfolio deployment of the PDF workspace. Use synthetic data for recruiter walkthroughs. The deployment needs a Linux Docker host, current Docker Compose supporting `!reset`, and a DNS hostname pointing to the host. Allow inbound TCP 80 and 443 for Caddy, restrict administrative access, and keep every application and data port private.
 
-1. Build using the repository verification instructions. Transfer the source tree and `target/documind-0.0.1-SNAPSHOT.jar` to the same release directory on the VM. Keep local environment files out of the transfer.
+1. Clone the GitHub release branch to the VM. Docker builds the React interface and Java API from the checkout. Keep local environment files out of the transfer.
 2. Generate a long unique database password with `openssl rand -hex 32`. Run `docker run --rm -it caddy:2-alpine caddy hash-password` interactively for a separate reviewer password. Store the password privately. Put only the resulting hash in the environment file.
 3. Create `.env.vm.local` with owner-only permissions (`chmod 600 .env.vm.local`). Substitute actual values below. Keep the single quotes around the hash so Compose preserves dollar signs.
 
@@ -45,7 +45,7 @@ REVIEW_HASH='REPLACE_WITH_BCRYPT_HASH'
 
 4. Run `sh deploy/vm.sh check`, then `sh deploy/vm.sh start`. The script downloads both models into a named volume before starting the Java service. Caddy manages HTTPS. The first request requires the gateway username `reviewer` and its password. Spring sign-in is separate.
 5. Check `sh deploy/vm.sh status`. With the actual HTTPS hostname, verify `curl -I https://HOST/api/v1/health` challenges anonymous clients and `curl -u reviewer https://HOST/api/v1/health` returns UP. Never disable certificate checks on a public host.
-6. Try Atlas v1 and v2, check a real model response, restart services and verify saved reviews. Keep encrypted off-machine backups of the database, uploads and vectors before updates. `sh deploy/vm.sh stop` stops services and retains volumes. Stopping containers does not release a cloud allocation.
+6. Register a test account, upload the bundled sample PDF, ask a question and open its cited page. Restart the services and verify the account can still read the saved document and answer. Keep encrypted off-machine backups of the database, uploads and vectors before updates. `sh deploy/vm.sh stop` stops services and retains volumes. Stopping containers does not release a cloud allocation.
 
 ## Oracle Always Free sizing
 
